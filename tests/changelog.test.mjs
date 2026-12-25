@@ -260,3 +260,64 @@ test('summarizes newly added Community entities by type', () => {
     ['Ship size: Large.']
   );
 });
+
+test('distinguishes net changes from successive revisions and omits unchanged reprints', () => {
+  const community = emptySource();
+  const core = emptySource();
+  const arc = emptySource();
+  const card = { name: 'Commander', type: 'commander', points: 30 };
+  core.upgrades.commander = card;
+  arc.upgrades['commander-errata-arc'] = { ...card, release: 'ARC01', points: 25 };
+  community.upgrades['commander-errata-community'] = { ...card, release: 'Community', points: 22 };
+  arc.squadrons['ace-arc'] = { name: 'Ace', ability: 'You may move.', release: 'ARC02' };
+  community.squadrons['ace-community'] = { name: 'Ace', ability: 'You **may** move.', release: 'Community' };
+
+  const log = buildCommunityChangelog({ community, core, arc, legacy: emptySource() });
+  assert.equal(log.summary.total, 2);
+  assert.equal(allEntries(log).find(e => e.name === 'Commander').pointChange.before, 30);
+  assert.deepEqual(log.releases.map(r => r.title), ['Community', 'ARC02', 'ARC01']);
+  assert.equal(log.releases[0].summary.total, 1);
+  assert.equal(allEntries(log.releases[0])[0].pointChange.before, 25);
+  assert.equal(allEntries(log.releases[2])[0].pointChange.before, 30);
+
+  community.upgrades['commander-errata-community'].points = 30;
+  const reverted = buildCommunityChangelog({ community, core, arc, legacy: emptySource() });
+  assert.equal(reverted.summary.changed, 0);
+  assert.equal(allEntries(reverted.releases[0])[0].pointChange.after, 30);
+});
+
+test('replays Wave 0 and the January hotfix without mutating Legacy or double counting Community', () => {
+  const legacy = emptySource();
+  const community = emptySource();
+  const dgs = { name: 'HMP', 'ace-name': 'DGS-047', ability: 'When you would activate, you may instead toggle.', points: 18 };
+  const r2 = { name: 'Twilight', 'ace-name': 'R2-D2', ability: 'Choose a friendly ship.', points: 17 };
+  legacy.squadrons['dgs-047-hmp-droid-gunship-legacy'] = { ...dgs, release: 'Legacy Wave 0 Beta' };
+  legacy.squadrons['r2-d2-twilight-legacy'] = { ...r2, release: 'Wave 0 Legacy' };
+  community.squadrons['dgs-047-hmp-droid-gunship-community'] = { ...dgs, release: 'Community' };
+  community.squadrons['r2-d2-twilight-community'] = { ...r2, release: 'Community' };
+  legacy.squadrons['shadow-legacy'] = { name: 'Shadow', release: 'Legacy' };
+  legacy.upgrades['title-legacy'] = { name: 'Title', release: 'Legacy Beta' };
+  const log = buildCommunityChangelog({ community, core: emptySource(), arc: emptySource(), legacy });
+  assert.deepEqual(log.releases.map(r => r.id), ['legacy-hotfix', 'legacy-wave-1', 'halloween', 'legacy-wave-0']);
+  assert.equal(log.summary.added, 2);
+  const hotfix = allEntries(log.releases[0]);
+  assert.equal(hotfix.length, 2);
+  assert.deepEqual(hotfix.find(e => e.name === 'DGS-047').pointChange, { before: 20, after: 18, direction: 'decrease' });
+  assert.match(hotfix.find(e => e.name === 'R2-D2').changes[0].before, /choose a ship/);
+  assert.equal(legacy.squadrons['dgs-047-hmp-droid-gunship-legacy'].points, 18);
+});
+
+test('matches renamed ships and treats a revised Legacy original as new relative to core', () => {
+  const legacy = emptySource();
+  const community = emptySource();
+  const model = { name: 'Arquitens', points: 48, release: 'Legacy Beta' };
+  legacy.ships.cruiser = { models: { 'arquitens-class-assault-cruiser-republic-legacy': model } };
+  community.ships.cruiser = { models: { 'arquitens-class-assault-cruiser-community': { ...model, points: 46, release: 'Community' } } };
+  legacy.upgrades['jedi-legacy'] = { name: 'Jedi', points: 30, release: 'Wave 0 Legacy' };
+  community.upgrades['jedi-errata-community'] = { name: 'Jedi', points: 27, release: 'Community01' };
+  const log = buildCommunityChangelog({ community, core: emptySource(), legacy, arc: emptySource() });
+  assert.equal(log.summary.added, 2);
+  assert.equal(log.summary.pointChanges, 0);
+  assert.deepEqual(log.releases.map(r => r.title), ['Community', 'Legacy Wave 1', 'Legacy Wave 0']);
+  assert.deepEqual(allEntries(log.releases[0]).map(e => e.pointChange.before).sort(), [30, 48]);
+});

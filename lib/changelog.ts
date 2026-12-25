@@ -69,9 +69,19 @@ export interface ChangelogSummary {
   missingBaselines: number;
 }
 
-export interface CommunityChangelog {
+export interface ChangelogGroup {
   sections: ChangelogSection[];
   summary: ChangelogSummary;
+}
+
+export interface ChangelogRelease extends ChangelogGroup {
+  id: string;
+  title: string;
+  date?: string;
+}
+
+export interface CommunityChangelog extends ChangelogGroup {
+  releases: ChangelogRelease[];
   lastModified?: string;
   warnings: string[];
 }
@@ -109,6 +119,7 @@ const IGNORED_GAMEPLAY_FIELDS = new Set([
   'blueprint',
   'nicknames',
   'rules',
+  'inheritRules',
   'rulings',
   'errata',
   'source',
@@ -329,7 +340,8 @@ function flattenSource(source: RawEntity['source'], payloads: SourcePayloads): R
     };
     for (const [id, value] of Object.entries(asObject(chassis.models))) {
       const model = asObject(value);
-      const item: JsonObject = { ...model, chassis_stats: chassisStats };
+      const item: JsonObject = { ...model, chassis_stats: { ...chassisStats, hull: model.hull ?? chassis.hull } };
+      delete item.hull;
       entities.push({
         id,
         entityType: 'ship',
@@ -439,7 +451,10 @@ function findBaseline(entity: RawEntity, core: RawEntity[], historical: RawEntit
 
 function sanitizeGameplayValue(value: unknown, key?: string): unknown {
   if (key && IGNORED_GAMEPLAY_FIELDS.has(key)) return undefined;
-  if (typeof value === 'string') return value.trim() || undefined;
+  if (typeof value === 'string') {
+    if (key === 'bound_shiptype') return sourceNeutralId(value.trim()) || undefined;
+    return value.trim() || undefined;
+  }
   if (value === null || value === undefined) return undefined;
   if (Array.isArray(value)) {
     const normalized = value
@@ -623,7 +638,10 @@ function additionDetails(entity: RawEntity): string[] {
         if (typeof value === 'number' && value > 0) return [`${keywordLabel(keyword)} ${value}`];
         return [];
       });
-    return keywords.length > 0 ? [`Keywords: ${keywords.join(', ')}.`] : [];
+    const details = keywords.length > 0 ? [`Keywords: ${keywords.join(', ')}.`] : [];
+    const ability = asString(entity.item.ability).trim();
+    if (ability) details.push(`Card text: ${fullQuote(ability)}`);
+    return details;
   }
 
   if (entity.entityType === 'ship') {
@@ -632,6 +650,10 @@ function additionDetails(entity: RawEntity): string[] {
   }
 
   return [];
+}
+
+function comparableText(text: string) {
+  return normalizeRuleText(text).replace(/\*/g, '').replace(/["']/g, "'").trim();
 }
 
 function compareGameplay(beforeItem: JsonObject, afterItem: JsonObject): ChangelogFieldChange[] {
@@ -645,6 +667,9 @@ function compareGameplay(beforeItem: JsonObject, afterItem: JsonObject): Changel
     const beforeValue = before.get(path);
     const afterValue = after.get(path);
     if (JSON.stringify(beforeValue) === JSON.stringify(afterValue)) continue;
+    if (path.startsWith('abilities.') && !beforeValue && !afterValue) continue;
+    if (typeof beforeValue === 'string' && typeof afterValue === 'string' &&
+        comparableText(beforeValue) === comparableText(afterValue)) continue;
     const formattedBefore = formatValue(path, beforeValue);
     const formattedAfter = formatValue(path, afterValue);
     changes.push({
@@ -689,6 +714,43 @@ function orderIndex(value: string, order: string[]): number {
   return index === -1 ? order.length : index;
 }
 
+// The Legacy API retained beta labels after publication. These correspond to
+// the release rosters in armadacommunity/data/releases.json and its timeline.
+const PRIOR_RELEASES = [
+  { id: 'legacy-wave-0', title: 'Legacy Wave 0', date: '2025-06-01', labels: ['Wave 0 Legacy', 'Legacy Wave 0 Beta', 'Legacy Wave 0'] },
+  { id: 'arc01', title: 'ARC01', date: '2025-08-01', labels: ['ARC01'] },
+  { id: 'halloween', title: 'Legacy Halloween Squadrons', date: '2025-10-31', labels: ['Legacy'] },
+  { id: 'arc02', title: 'ARC02', date: '2025-12-16', labels: ['ARC02'] },
+  { id: 'legacy-wave-1', title: 'Legacy Wave 1', date: '2026-01-01', labels: ['Legacy Beta', 'Legacy Wave 1'] },
+];
+
+function priorRelease(entity: RawEntity) {
+  const label = asString(entity.item.release).trim();
+  return PRIOR_RELEASES.find(release => release.labels.includes(label) &&
+    (entity.source === 'arc' ? release.id.startsWith('arc') : entity.source === 'legacy'));
+}
+
+// Three ship IDs changed in the Community merge.
+function cardKey(entity: RawEntity) {
+  const id = baselineId(entity.id)
+    .replace(/^arquitens-class-(assault|escort)-cruiser-republic$/, 'arquitens-class-$1-cruiser')
+    .replace('venator-class-star-destroyer-imperator-refit', 'venator-star-destroyer-imperator-refit');
+  return entity.entityType + ':' + id;
+}
+
+// the-isb-api baaacd1c7 updated both printed cards on Jan 14. The Legacy
+// endpoints now serve only the revised cards. Restore the two original fields
+// from the preceding printings for Wave 0, then replay the API versions.
+const WAVE_ZERO_ORIGINALS: Record<string, JsonObject> = {
+  'r2-d2-twilight-legacy': {
+    ability: 'During your activation, you may choose a ship at distance 1-2 with at least 1 command token. If you do, that ship must choose and discard a command token, then a friendly ship at distance 1-2 of you may gain a command token of any type.',
+  },
+  'dgs-047-hmp-droid-gunship-legacy': {
+    points: 20,
+    ability: 'During your activation, instead of attacking you may perform an attack against each enemy ship at distance 1-2. These attacks ignore engagement.',
+  },
+};
+
 export function buildCommunityChangelog(payloads: ChangelogPayloads): CommunityChangelog {
   const community = flattenSource('community', payloads.community);
   const core = flattenSource('core', payloads.core);
@@ -696,6 +758,46 @@ export function buildCommunityChangelog(payloads: ChangelogPayloads): CommunityC
     ...flattenSource('arc', payloads.arc),
     ...flattenSource('legacy', payloads.legacy),
   ];
+  const overall = buildGroup(community, core, historical);
+  const releases: ChangelogRelease[] = [];
+  const previous = new Map<string, RawEntity>();
+  function appendRelease(info: { id: string; title: string; date?: string }, cards: RawEntity[]) {
+    const group = buildGroup(cards, core, [], previous);
+    for (const card of cards) previous.set(cardKey(card), card);
+    if (group.summary.total) releases.unshift({ ...info, ...group });
+  }
+
+  for (const { id, title, date } of PRIOR_RELEASES) {
+    const cards = historical.filter(card => priorRelease(card)?.id === id);
+    appendRelease({ id, title, date }, cards.map(card => {
+      const original = WAVE_ZERO_ORIGINALS[card.id];
+      return original ? { ...card, item: { ...card.item, ...original } } : card;
+    }));
+  }
+  appendRelease(
+    { id: 'legacy-hotfix', title: 'Legacy Hotfix', date: '2026-01-14' },
+    historical.filter(card => priorRelease(card)?.id === 'legacy-wave-0' && WAVE_ZERO_ORIGINALS[card.id]),
+  );
+  const byLabel = new Map<string, RawEntity[]>();
+  for (const card of community) {
+    const release = asString(card.item.release).trim() || 'Unversioned';
+    const label = release === 'Community01' ? 'Community' : release;
+    const cards = byLabel.get(label) ?? [];
+    cards.push(card);
+    byLabel.set(label, cards);
+  }
+  for (const title of [...byLabel.keys()].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
+    appendRelease({ id: 'release-' + encodeURIComponent(title), title }, byLabel.get(title)!);
+  }
+  return { ...overall, releases, lastModified: payloads.lastModified, warnings: payloads.warnings || [] };
+}
+
+function buildGroup(
+  cards: RawEntity[],
+  core: RawEntity[],
+  historical: RawEntity[],
+  previous?: Map<string, RawEntity>,
+): ChangelogGroup {
   const entriesWithGrouping: Array<{
     entry: ChangelogEntry;
     section: ReturnType<typeof sectionFor>;
@@ -705,12 +807,16 @@ export function buildCommunityChangelog(payloads: ChangelogPayloads): CommunityC
   let inheritedRulings = 0;
   let missingBaselines = 0;
 
-  for (const rawEntity of community) {
+  for (const rawEntity of cards) {
     const enriched = enrichRulings(rawEntity, historical);
-    inheritedRulings += enriched.inherited;
     const entity = enriched.entity;
-    const isErrata = entity.id.includes('-errata-');
-    const baseline = isErrata ? findBaseline(entity, core, historical) : undefined;
+    const prior = previous?.get(cardKey(entity));
+    const markedErrata = entity.id.includes('-errata-');
+    const original = markedErrata ? findBaseline(entity, core, historical) : undefined;
+    // A Legacy original (e.g. Ki-Adi-Mundi) is new relative to FFG/AMG.
+    const introducedAfterCore = original && priorRelease(original);
+    const baseline = prior ?? (introducedAfterCore ? undefined : original);
+    const isErrata = Boolean(prior) || (markedErrata && !introducedAfterCore);
     if (isErrata && !baseline) missingBaselines += 1;
 
     const beforePoints = baseline ? numericPoints(baseline.item) : undefined;
@@ -737,6 +843,8 @@ export function buildCommunityChangelog(payloads: ChangelogPayloads): CommunityC
       inheritedRulingCount: enriched.inherited,
       baselineFound: !isErrata || Boolean(baseline),
     };
+    if (baseline && !pointChange && !entry.changes.length) continue;
+    inheritedRulings += enriched.inherited;
     entriesWithGrouping.push({
       entry,
       section: sectionFor(entity),
@@ -781,12 +889,7 @@ export function buildCommunityChangelog(payloads: ChangelogPayloads): CommunityC
     missingBaselines,
   };
 
-  return {
-    sections,
-    summary,
-    lastModified: payloads.lastModified,
-    warnings: payloads.warnings || [],
-  };
+  return { sections, summary };
 }
 
 async function fetchEndpoint(path: string): Promise<{ data: JsonObject; warning?: string }> {

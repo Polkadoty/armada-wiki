@@ -26,24 +26,18 @@
   font-family: "Libertinus Sans", "Optima", "Segoe UI", Arial, sans-serif;
 }
 
-.pages {
+.page {
   width: min(100%, 1400px);
   margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-}
 
-.page {
   position: relative;
-  width: 100%;
   min-height: min(128.53vw, 1799px);
   overflow: hidden;
   background-color: #f8f7f1;
   background-image: url("/images/rulebook-background.webp");
   background-position: center;
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
+  background-repeat: repeat-y;
+  background-size: 100% auto;
   box-shadow: 0 0 42px rgba(0, 0, 0, 0.34);
 }
 
@@ -54,7 +48,7 @@
 
 .mastheadLogo {
   display: block;
-  width: min(68%, 780px);
+  width: min(68%, 420px);
   height: auto;
   margin: 0 auto;
 }
@@ -81,21 +75,87 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 32px 44px;
-  padding: 52px 7.2% 94px;
+  padding: 22px 7.2% 54px;
 }
 
-.firstPageColumns {
-  padding-top: 0;
-}
-
-.pageNumber {
-  position: absolute;
-  right: 6.4%;
-  bottom: 42px;
+.views, .jump {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  margin: 16px auto 0;
   color: #24408f;
-  font-family: "ChangelogDisplay", Impact, sans-serif;
-  font-size: 24px;
-  line-height: 1;
+}
+
+.views {
+  gap: 0;
+  margin: 22px auto 12px;
+  font-weight: 700;
+}
+
+.views a {
+  border-bottom: 2px solid #bec7da;
+  padding: 6px 20px;
+}
+
+.views a[aria-current], .views a:hover {
+  border-color: #24408f;
+  background: rgba(36, 64, 143, 0.08);
+}
+
+.jump a, .compare summary {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.group, .section {
+  scroll-margin-top: 5rem;
+}
+
+.release, .counts {
+  text-align: center;
+  color: #24408f;
+  break-after: avoid;
+}
+
+.release {
+  margin: 0 7.2%;
+  padding: 18px 0 6px;
+  border-top: 1px solid #24408f;
+}
+
+.release h2 {
+  font: 400 clamp(28px, 4vw, 50px)/1.1 "ChangelogDisplay", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+.new {
+  margin-left: 6px;
+  font-size: .72em;
+  font-weight: bold;
+  text-transform: uppercase;
+  color: #0875a5;
+}
+
+.compare {
+  margin: 6px 0 10px 22px;
+  font-size: .95em;
+}
+
+.compare summary {
+  color: #24408f;
+  cursor: pointer;
+}
+
+.compare div {
+  margin-top: 8px;
+  padding-left: 12px;
+  border-left: 2px solid #24408f;
+}
+
+.compare p {
+  margin-top: 4px;
 }
 
 .section {
@@ -190,7 +250,7 @@
     background: #f8f7f1 !important;
   }
 
-  .pages {
+  .page {
     gap: 18px;
   }
 
@@ -209,7 +269,7 @@
     background: white !important;
   }
 
-  .pages {
+  .page {
     width: 100%;
     gap: 0;
   }
@@ -217,8 +277,7 @@
   .page {
     min-height: 100vh;
     box-shadow: none;
-    break-after: page;
-    page-break-after: always;
+    overflow: visible;
   }
 
   .masthead {
@@ -231,7 +290,5 @@
     padding: 0.42in 0.42in 0.58in;
   }
 
-  .firstPageColumns {
-    padding-top: 0;
-  }
+  .group + .group { break-before: page; }
 }

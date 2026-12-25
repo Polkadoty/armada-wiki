@@ -8,7 +8,7 @@ import { SITE_URL } from '@/lib/site';
 export const revalidate = false;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const fixed = ['/ships', '/squadrons', '/upgrades', '/objectives', '/rulings', '/changelog', '/changelog/arm', '/about', '/guide', '/resources'];
+  const fixed = ['/ships', '/squadrons', '/upgrades', '/objectives', '/rulings', '/changelog', '/changelog/versioned', '/changelog/arm', '/about', '/guide', '/resources'];
   const pages: MetadataRoute.Sitemap = [
     ...fixed.map((path) => ({ url: `${SITE_URL}${path}`, priority: path === '/rulings' || path === '/ships' ? 1 : 0.8 })),
     ...RULINGS_PAGES.filter((page) => !fixed.includes(page.href)).map((page) => ({ url: `${SITE_URL}${page.href}`, priority: 0.7 })),
