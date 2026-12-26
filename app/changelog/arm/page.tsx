@@ -7,7 +7,7 @@ import {
   type ArmOutlineItem,
   type ArmRelease,
 } from '@/lib/armChangelog';
-import { ChangelogTabs } from '../ChangelogTabs';
+import Link from 'next/link';
 import styles from './arm-changelog.module.css';
 
 export const metadata: Metadata = {
@@ -188,10 +188,10 @@ export default function ArmChangelogPage() {
     <main className={styles.root}>
       <div className={styles.sheet}>
         <header className={styles.masthead}>
+          <Link href="/rulings" className="mb-3 inline-block text-sm text-rulebook-accent hover:underline print:hidden">← Rulings</Link>
           <p className={styles.kicker}>Armada</p>
           <h1 className={styles.title}>{ARM_CHANGELOG_SOURCE.title}</h1>
           <p className={styles.subtitle}>Changelog</p>
-          <ChangelogTabs active="arm" />
         </header>
 
         <div className={styles.toolbar}>

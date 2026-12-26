@@ -29,46 +29,29 @@
 .page {
   width: min(100%, 1400px);
   margin: 0 auto;
-
   position: relative;
   min-height: min(128.53vw, 1799px);
-  overflow: hidden;
-  background-color: #f8f7f1;
-  background-image: url("/images/rulebook-background.webp");
-  background-position: center;
-  background-repeat: repeat-y;
-  background-size: 100% auto;
+  overflow: clip;
+  background: linear-gradient(180deg, #f8f5ee, #f4f0e6);
   box-shadow: 0 0 42px rgba(0, 0, 0, 0.34);
 }
 
 .masthead {
-  padding: 42px 7.2% 22px;
+  padding: 30px 5% 18px;
   text-align: center;
 }
 
-.mastheadLogo {
-  display: block;
-  width: min(68%, 420px);
-  height: auto;
-  margin: 0 auto;
-}
-
 .title {
-  margin-top: 18px;
-  font-family: "ChangelogDisplay", Impact, sans-serif;
-  font-size: clamp(24px, 3vw, 42px);
-  line-height: 1;
-  letter-spacing: 0.075em;
-  text-transform: uppercase;
+  color: #24408f;
+  font: 700 clamp(22px, 3vw, 38px)/1.15 "ChangelogTrajan", Georgia, serif;
+  letter-spacing: .035em;
+  text-wrap: balance;
 }
 
 .version {
-  margin-top: 5px;
-  color: #0875a5;
-  font-family: "ChangelogDisplay", Impact, sans-serif;
-  font-size: 14px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  margin-top: 6px;
+  color: #6b625c;
+  font-size: 15px;
 }
 
 .pageColumns {
@@ -78,38 +61,77 @@
   padding: 22px 7.2% 54px;
 }
 
-.views, .jump {
+.toolbar {
+  position: sticky;
+  top: 3.5rem;
+  z-index: 10;
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 6px 18px;
-  margin: 16px auto 0;
+  gap: clamp(10px, 3vw, 36px);
+  padding: 0 8px;
+  background: #f8f5ee;
+  border-block: 1px solid rgb(36 64 143 / 24%);
   color: #24408f;
+  font-size: clamp(14px, 2vw, 17px);
+  white-space: nowrap;
 }
 
-.views {
-  gap: 0;
-  margin: 22px auto 12px;
+.toolbar a, .jump {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 3px;
+}
+
+.toolbar a[aria-current] {
   font-weight: 700;
+  box-shadow: inset 0 -3px #24408f;
 }
 
-.views a {
-  border-bottom: 2px solid #bec7da;
-  padding: 6px 20px;
+.jump {
+  gap: 4px;
 }
 
-.views a[aria-current], .views a:hover {
-  border-color: #24408f;
-  background: rgba(36, 64, 143, 0.08);
+.jump::before {
+  content: "";
+  height: 1.1em;
+  margin-right: clamp(4px, 1.8vw, 20px);
+  border-left: 1px solid rgb(36 64 143 / 30%);
 }
 
-.jump a, .compare summary {
+.jump select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.jump:focus-within, .toolbar a:focus-visible {
+  outline: 2px solid #24408f;
+  outline-offset: -2px;
+}
+
+.toolbar a:hover, .jump:hover {
+  color: #0875a5;
+}
+
+.note {
+  margin: 20px 5% 6px;
+  text-align: center;
+}
+
+.compare summary {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 .group, .section {
-  scroll-margin-top: 5rem;
+  scroll-margin-top: 7rem;
 }
 
 .release, .counts {
@@ -120,12 +142,15 @@
 
 .release {
   margin: 0 7.2%;
-  padding: 18px 0 6px;
+  padding: 22px 0 4px;
+}
+
+.group + .group .release {
   border-top: 1px solid #24408f;
 }
 
 .release h2 {
-  font: 400 clamp(28px, 4vw, 50px)/1.1 "ChangelogDisplay", sans-serif;
+  font: 400 clamp(26px, 3vw, 40px)/1.1 "ChangelogDisplay", sans-serif;
   text-transform: uppercase;
   letter-spacing: .05em;
 }
@@ -251,16 +276,25 @@
   }
 
   .page {
-    gap: 18px;
-  }
-
-  .page {
     min-height: 128.53vw;
     box-shadow: none;
   }
 
   .masthead {
-    padding-top: 30px;
+    padding-top: 22px;
+  }
+}
+
+@media (max-width: 600px) {
+  .title span {
+    display: block;
+    font: 400 16px/1.5 "ChangelogDisplay", sans-serif;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+
+  .title {
+    font-size: 28px;
   }
 }
 
@@ -269,10 +303,7 @@
     background: white !important;
   }
 
-  .page {
-    width: 100%;
-    gap: 0;
-  }
+  .toolbar { display: none; }
 
   .page {
     min-height: 100vh;

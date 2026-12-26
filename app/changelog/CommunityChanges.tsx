@@ -1,13 +1,12 @@
 import Link from 'next/link';
 import { renderInline } from '@/components/rulings/RulingText';
-import Image from 'next/image';
 import {
   fetchCommunityChangelog,
   type ChangelogEntry,
   type ChangelogSection,
   type ChangelogSummary,
 } from '@/lib/changelog';
-import { ChangelogTabs } from './ChangelogTabs';
+import { JumpTo } from './JumpTo';
 import styles from './changelog.module.css';
 
 function formatDate(value?: string): string {
@@ -89,7 +88,7 @@ function ChangeSection({ section, versioned }: { section: ChangelogSection; vers
   const Heading = versioned ? 'h3' : 'h2';
   const Category = versioned ? 'h4' : 'h3';
   return (
-    <section className={styles.section} id={versioned ? undefined : section.id}>
+    <section className={styles.section} id={versioned ? undefined : section.id} tabIndex={versioned ? undefined : -1}>
       <Heading className={styles.sectionHeader}>{section.title}</Heading>
       {section.categories.map((category) => (
         <div key={category.id} className={styles.category}>
@@ -104,44 +103,43 @@ function ChangeSection({ section, versioned }: { section: ChangelogSection; vers
 }
 
 function Counts({ summary }: { summary: ChangelogSummary }) {
-  return (
-    <p className={styles.counts}>
-      {summary.added} new · {summary.changed} revised · {summary.pointChanges} points {summary.pointChanges === 1 ? 'change' : 'changes'}
-    </p>
-  );
+  const { added, changed, pointChanges, rulesChanges } = summary;
+  const parts = [
+    added && `${added} new ${added === 1 ? 'card' : 'cards'}`,
+    changed && (changed !== pointChanges || rulesChanges) && `${changed} revised`,
+    pointChanges && `${pointChanges} ${pointChanges === 1 ? 'point change' : 'point changes'}`,
+  ].filter(Boolean);
+  return <p className={styles.counts}>{parts.join(' · ')}</p>;
 }
 
 export async function CommunityChanges({ versioned }: { versioned: boolean }) {
   const { sections, summary, releases, lastModified, warnings } = await fetchCommunityChangelog();
   const groups = versioned ? releases : [{ id: 'overall', title: 'Overall', sections, summary, date: undefined }];
 
+  const hasData = groups.some(group => group.summary.total > 0);
+
   return (
     <main className={styles.root}>
       <article className={styles.page}>
         <header className={styles.masthead}>
-          <Image className={styles.mastheadLogo} src="/community-logo-splash.svg"
-            alt="Armada Community Edition" width={1597} height={637} priority />
-          <h1 className={styles.title}>Changelog</h1>
+          <h1 className={styles.title}><span>Community Edition</span> Changelog</h1>
           {lastModified && <p className={styles.version}>Updated {formatDate(lastModified)}</p>}
-          <ChangelogTabs active="community" />
-          <nav className={styles.views} aria-label="Community Edition views">
-            <Link href="/changelog" aria-current={!versioned ? 'page' : undefined}>Overall</Link>
-            <Link href="/changelog/versioned" aria-current={versioned ? 'page' : undefined}>Versioned</Link>
-          </nav>
-          <p>{versioned
-            ? 'Each release shows new cards and changes from the previous version of each card.'
-            : 'Current Community Edition cards compared with the final FFG and AMG card set.'}</p>
-          {warnings.length > 0 && <p role="status">Some card data is unavailable. Comparisons may be incomplete.</p>}
-          {groups.some(group => group.summary.total) ? (
-            <nav className={styles.jump} aria-label={versioned ? 'Jump to release' : 'Jump to section'}>
-              {(versioned ? releases : sections).map(item => (
-                <a key={item.id} href={'#' + encodeURIComponent(item.id)}>{item.title}</a>
-              ))}
-            </nav>
-          ) : <p>Card data is temporarily unavailable.</p>}
         </header>
+        <nav className={styles.toolbar} aria-label="Community Edition changelog">
+          <Link href="/changelog" aria-current={versioned ? 'page' : undefined}>By release</Link>
+          <Link href="/changelog/overall" aria-current={!versioned ? 'page' : undefined}>Overall</Link>
+          {hasData && (
+            <JumpTo
+              label={versioned ? 'Jump to release' : 'Jump to section'}
+              targets={(versioned ? releases : sections).map(({ id, title }) => ({ id, title }))}
+            />
+          )}
+        </nav>
+        {!versioned && <p className={styles.note}>All changes since the final FFG and AMG card set.</p>}
+        {warnings.length > 0 && <p className={styles.note} role="status">Some card data is unavailable. Comparisons may be incomplete.</p>}
+        {!hasData && <p className={styles.note}>Card data is temporarily unavailable.</p>}
         {groups.map(group => (
-          <section key={group.id} id={group.id} className={styles.group}>
+          <section key={group.id} id={group.id} tabIndex={-1} className={styles.group}>
             {versioned && (
               <header className={styles.release}>
                 <h2><a href={'#' + encodeURIComponent(group.id)}>{group.title}</a></h2>

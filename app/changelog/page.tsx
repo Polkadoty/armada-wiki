@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function ChangelogPage() {
-  return <CommunityChanges versioned={false} />;
+  return <CommunityChanges versioned />;
 }

@@ -13,7 +13,9 @@ import { CARD_LINKS, MORE_LINKS, REFERENCE_LINKS } from './links';
 
 function NavLink({ href, label, onNavigate, block }: { href: string; label: string; onNavigate?: () => void; block?: boolean }) {
   const pathname = usePathname();
-  const current = pathname === href || pathname.startsWith(`${href}/`);
+  const current = pathname === '/changelog/arm'
+    ? href === '/rulings'
+    : pathname === href || pathname.startsWith(`${href}/`);
   return (
     <Link
       href={href}
@@ -65,7 +67,7 @@ export function SiteTopBar() {
               {MORE_LINKS.map((link) => <NavLink key={link.href} {...link} block onNavigate={close} />)}
             </nav>
             {/* On a rulings page the menu also lists the rulings sections. */}
-            {pathname.startsWith('/rulings') && (
+            {(pathname.startsWith('/rulings') || pathname === '/changelog/arm') && (
               <div className="mt-4 border-t border-rulebook-accent/15 pt-1">
                 <RulingsNav onNavigate={close} />
               </div>

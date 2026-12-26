@@ -176,6 +176,7 @@ export type RulingsNavEntry = { section: string } | { href: string; label: strin
 
 export const RULINGS_NAV: RulingsNavEntry[] = [
   ...RULINGS_PAGES.slice(0, 4).map((page) => ({ href: page.href, label: page.navLabel ?? page.title })),
+  { href: '/changelog/arm', label: 'Reference Manual changelog' },
   { section: 'Upgrades' },
   ...RULINGS_PAGES.filter((page) => page.href.startsWith('/rulings/upgrades')).map((page) => ({
     href: page.href,
