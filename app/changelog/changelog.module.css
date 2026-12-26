@@ -73,7 +73,9 @@
   background: #f8f5ee;
   border-block: 1px solid rgb(36 64 143 / 24%);
   color: #24408f;
-  font-size: clamp(14px, 2vw, 17px);
+  font: 400 clamp(13px, 4vw, 18px)/1 "ChangelogDisplay", sans-serif;
+  letter-spacing: .055em;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -86,7 +88,6 @@
 }
 
 .toolbar a[aria-current] {
-  font-weight: 700;
   box-shadow: inset 0 -3px #24408f;
 }
 
