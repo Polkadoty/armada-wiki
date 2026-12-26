@@ -28,6 +28,7 @@ export interface ChangelogFieldChange {
 }
 
 export interface ChangelogEntry {
+  squadron?: { name: string; silhouette?: string };
   id: string;
   entityType: ChangelogEntityType;
   name: string;
@@ -283,6 +284,15 @@ function displayName(item: JsonObject, entityType: ChangelogEntityType): string 
     return asString(item['ace-name']).trim() || asString(item.name).trim();
   }
   return asString(item.name).trim();
+}
+
+function aceSquadron(entity: RawEntity): ChangelogEntry['squadron'] {
+  if (entity.entityType !== 'squadron' || !asString(entity.item['ace-name']).trim()) return;
+  const name = asString(entity.item.name).trim();
+  if (!name || name === entity.name) return;
+  const silhouette = asString(entity.item.silhouette);
+  return /^https:\/\/images\.swarmada\.wiki\/images\/[\w.-]+\.svg$/i.test(silhouette)
+    ? { name, silhouette } : { name };
 }
 
 function sourceNeutralId(id: string): string {
@@ -994,6 +1004,7 @@ function buildGroup(
       id: entity.id,
       entityType: entity.entityType,
       name: entity.name || humanize(entity.id),
+      squadron: aceSquadron(entity),
       factions: entity.factions,
       status: isErrata ? 'changed' : 'added',
       points: afterPoints,

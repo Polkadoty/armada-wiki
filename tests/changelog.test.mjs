@@ -101,6 +101,7 @@ test('groups additions by faction and sends universal upgrades to Upgrade Cards'
     faction: 'rebel',
     name: 'X-wing Squadron',
     'ace-name': 'New Ace',
+    silhouette: 'https://images.swarmada.wiki/images/x-wing-silhouette.svg',
     points: 18,
   };
   community.upgrades['universal-upgrade-community'] = {
@@ -117,7 +118,12 @@ test('groups additions by faction and sends universal upgrades to Upgrade Cards'
     legacy: emptySource(),
   });
 
-  assert.equal(changelog.sections.find((section) => section.id === 'rebel')?.categories[0].entries[0].name, 'New Ace');
+  for (const group of [changelog, changelog.releases[0]]) {
+    const ace = allEntries(group).find(entry => entry.name === 'New Ace');
+    assert.deepEqual(ace.squadron, {
+      name: 'X-wing Squadron', silhouette: 'https://images.swarmada.wiki/images/x-wing-silhouette.svg',
+    });
+  }
   assert.equal(changelog.sections.find((section) => section.id === 'upgrade-cards')?.categories[0].entries[0].name, 'Universal Upgrade');
   assert.equal(changelog.summary.added, 2);
 });

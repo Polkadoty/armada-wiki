@@ -287,6 +287,31 @@
   transform: translateY(-3px);
 }
 
+.squadron {
+  color: #534b45;
+}
+
+.squadron :global(.keyword-name) {
+  color: #221e1d;
+}
+
+.separator {
+  margin: 0 0.45em;
+  color: #907e68;
+}
+
+.silhouette {
+  display: inline-block;
+  width: 1.5em;
+  height: 1.1em;
+  margin-right: 0.3em;
+  vertical-align: -0.2em;
+  background: center / contain no-repeat;
+  /* ISB silhouettes are white on transparent backgrounds. */
+  filter: brightness(0);
+  opacity: 0.82;
+}
+
 .details {
   margin: 3px 0 2px 22px;
   padding: 0;

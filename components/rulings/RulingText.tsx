@@ -12,14 +12,19 @@ export interface RulingTextContext {
   linkIndex: Map<string, CardLinkTarget>;
   /** Key of the card being rendered, which never links to itself. */
   selfKey?: string;
+  /** Changelog summaries and historical card text use mixed-case keywords. */
+  mixedCaseSquadronKeywords?: boolean;
 }
 
-const KEYWORDS = [
+const SQUADRON_KEYWORDS = [
   'AI: ANTI-SQUADRON', 'AI: BATTERY',
   'ADEPT', 'AI', 'ASSAULT', 'BOMBER', 'CLOAK', 'COUNTER', 'DODGE', 'ESCORT', 'GRIT', 'HEAVY',
   'INTEL', 'RELAY', 'ROGUE', 'SCOUT', 'SCREEN', 'SNIPE', 'STRATEGIC', 'SWARM', 'BOOST', 'HUNT',
-  'SHIP', 'CREW',
 ];
+const KEYWORDS = [...SQUADRON_KEYWORDS, 'SHIP', 'CREW'];
+const SQUADRON_KEYWORD_RE = new RegExp(
+  `\\b(?:${SQUADRON_KEYWORDS.map(escapeRegExp).join('|')})(?:[ \\t]+\\d+)?\\b`, 'gi',
+);
 const KEYWORD_RE = new RegExp(`\\b(${KEYWORDS.map(escapeRegExp).join('|')})\\b`, 'g');
 
 const INLINE_PATTERNS = [
@@ -78,9 +83,13 @@ function renderLinks(text: string, ctx: RulingTextContext, key: string): ReactNo
 function renderPlain(text: string, ctx: RulingTextContext, key: string): ReactNode[] {
   const nodes: ReactNode[] = [];
   let last = 0;
-  for (const match of text.matchAll(KEYWORD_RE)) {
+  const keywords = ctx.mixedCaseSquadronKeywords ? SQUADRON_KEYWORD_RE : KEYWORD_RE;
+  for (const match of text.matchAll(keywords)) {
     if (match.index > last) nodes.push(...renderLinks(text.slice(last, match.index), ctx, `${key}-${last}`));
-    nodes.push(<span key={`${key}-k${match.index}`} className="keyword-name">{titleCaseKeyword(match[0])}</span>);
+    const label = ctx.mixedCaseSquadronKeywords
+      ? titleCaseKeyword(match[0].toUpperCase()).replace(/^Ai\b/, 'AI')
+      : titleCaseKeyword(match[0]);
+    nodes.push(<span key={`${key}-k${match.index}`} className="keyword-name">{label}</span>);
     last = match.index + match[0].length;
   }
   if (last < text.length) nodes.push(...renderLinks(text.slice(last), ctx, `${key}-${last}`));

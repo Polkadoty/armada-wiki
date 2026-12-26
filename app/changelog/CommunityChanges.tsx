@@ -46,7 +46,7 @@ function PointText({ entry }: { entry: ChangelogEntry }) {
   return null;
 }
 
-const textContext = { linkIndex: new Map() };
+const textContext = { linkIndex: new Map(), mixedCaseSquadronKeywords: true };
 
 function ChangeEntry({ entry }: { entry: ChangelogEntry }) {
   const details = entry.changes.map(change => {
@@ -56,7 +56,10 @@ function ChangeEntry({ entry }: { entry: ChangelogEntry }) {
       ? `**${label}** · ${change.summary}` : change.summary;
   });
   details.push(...entry.keywordUpdates);
-  if (entry.status === 'added') details.unshift(...entry.additionDetails);
+  const additions = [...entry.additionDetails];
+  const keywords = entry.squadron && additions[0]?.startsWith('Keywords: ')
+    ? additions.shift()?.slice('Keywords: '.length) : undefined;
+  if (entry.status === 'added') details.unshift(...additions);
   if (!entry.baselineFound) details.push('No earlier version is available for comparison.');
 
   const textChanges = entry.changes.filter(change => change.longForm);
@@ -70,8 +73,26 @@ function ChangeEntry({ entry }: { entry: ChangelogEntry }) {
         <span className={styles.leader} aria-hidden="true" />
         <PointText entry={entry} />
       </div>
-      {details.length > 0 && (
+      {(entry.squadron || details.length > 0) && (
         <ul className={styles.details}>
+          {entry.squadron && (
+            <li className={styles.squadron}>
+              {entry.squadron.silhouette && (
+                <span
+                  aria-hidden="true"
+                  className={styles.silhouette}
+                  style={{ backgroundImage: `url("${entry.squadron.silhouette}")` }}
+                />
+              )}
+              {entry.squadron.name}
+              {keywords && (
+                <>
+                  <span className={styles.separator}>·</span>
+                  {renderInline(keywords, textContext)}
+                </>
+              )}
+            </li>
+          )}
           {details.map((detail, index) => <li key={`${entry.id}-${index}`}>{renderInline(detail, textContext)}</li>)}
         </ul>
       )}
