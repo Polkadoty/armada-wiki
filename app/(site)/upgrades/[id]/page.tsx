@@ -52,10 +52,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!found) return {};
   const { upgrade, key, catalog } = found;
   const face = cardFace(upgrade.cardimage, catalog.imageStyles, 'poker');
-  const ability = (upgrade.ability ?? '').replace(/:[a-z_-]+:/gi, '').replace(/\s+/g, ' ').trim();
   return {
     title: `${upgrade.name} (${upgradeTypeLabel(upgrade.type)})`,
-    description: `${upgrade.name}, a ${upgrade.points}-point ${upgradeTypeLabel(upgrade.type).toLowerCase()} upgrade for Star Wars: Armada. ${ability}`.slice(0, 300),
+    description: `${upgrade.name} · ${upgradeTypeLabel(upgrade.type)} · ${upgrade.points} ${upgrade.points === 1 ? 'point' : 'points'}. ${[...restrictionLines(upgrade), 'Card text and rulings'].join('. ')}.`,
     alternates: { canonical: `/upgrades/${key}` },
     openGraph: { type: 'article', images: face ? [{ url: face.src, width: face.width, height: face.height, alt: upgrade.name }] : undefined },
   };
@@ -89,7 +88,7 @@ export default async function UpgradePage({ params }: { params: Params }) {
           kicker={
             <span className="inline-flex items-center gap-2">
               {upgradeTypeGlyphs(upgrade.type).map((glyph) => <ArmadaIcon key={glyph} glyph={glyph} className="text-base" />)}
-              {typeLabel} upgrade · {upgrade.points} points
+              {typeLabel} · {upgrade.points} {upgrade.points === 1 ? 'point' : 'points'}
             </span>
           }
           name={upgrade.name}

@@ -92,17 +92,14 @@ export function BugReportDialog() {
         <DialogHeader>
           <DialogTitle>Report a bug</DialogTitle>
           <DialogDescription>
-            Tell us what went wrong and on which page.
+            {submitted ? 'Your report was sent.' : 'Include the card name or page where you found the problem.'}
           </DialogDescription>
         </DialogHeader>
 
         {submitted ? (
           <div className="py-8 text-center">
             <p className="text-lg font-semibold text-green-600 dark:text-green-400">
-              Thanks, we got your report.
-            </p>
-            <p className="text-sm text-muted-foreground mt-2">
-              We read every report and fix what we can.
+              Thanks for reporting this.
             </p>
           </div>
         ) : (
@@ -113,7 +110,7 @@ export function BugReportDialog() {
               </label>
               <Input
                 id="title"
-                placeholder="Upgrade points are wrong on Admiral Ackbar"
+                placeholder="Admiral Ackbar has two different point costs"
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 required
@@ -126,7 +123,7 @@ export function BugReportDialog() {
               </label>
               <Textarea
                 id="description"
-                placeholder="What you saw, and what you expected instead"
+                placeholder="What went wrong?"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 rows={4}
@@ -154,7 +151,7 @@ export function BugReportDialog() {
                 </label>
                 <Textarea
                   id="expectedBehavior"
-                  placeholder="The card shows 38 points"
+                  placeholder="The list and the card show the same cost"
                   value={formData.expectedBehavior}
                   onChange={(e) => setFormData({ ...formData, expectedBehavior: e.target.value })}
                   rows={3}
@@ -167,7 +164,7 @@ export function BugReportDialog() {
                 </label>
                 <Textarea
                   id="actualBehavior"
-                  placeholder="The card shows 36 points"
+                  placeholder="The list shows a different cost from the card"
                   value={formData.actualBehavior}
                   onChange={(e) => setFormData({ ...formData, actualBehavior: e.target.value })}
                   rows={3}

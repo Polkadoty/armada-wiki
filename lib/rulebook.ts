@@ -53,7 +53,7 @@ export interface Rulebook {
 
 export const RULEBOOK_TITLE = 'Rulebook';
 export const RULEBOOK_DESCRIPTION =
-  'The Star Wars: Armada Rules Reference, campaign guides and tournament regulations: the rules glossary with its FAQ, card clarifications, campaign rules and tournament play.';
+  'Search the Star Wars: Armada Rules Reference, campaign guides and tournament regulations.';
 
 /** Diagrams are served from the card image host, like card faces. */
 export const RULEBOOK_IMAGE_BASE = 'https://images.swarmada.wiki/images/';
@@ -85,7 +85,7 @@ export const TOURNAMENT_REGULATIONS: BookSpec = {
   slug: 'tournament-regulations',
   dataset: 'tournament-regulations',
   title: 'Tournament Regulations',
-  description: 'The rules for Standard Play tournaments: fleet building, game setup, round times, scoring, pairings and tiebreakers.',
+  description: 'Standard Play rules cover fleet building, setup, round times, scoring, pairings and tiebreakers.',
 };
 
 /** Every book with one page of its own under /rulebook/<slug>. */

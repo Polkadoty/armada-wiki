@@ -24,14 +24,14 @@ export interface SearchRow {
 }
 
 const PAGES: SearchRow[] = [
-  { k: 'page', n: 'Rulings', s: 'Rulings for every card, following the Armada Reference Manual', h: '/rulings' },
+  { k: 'page', n: 'Rulings', s: 'Card timing and interactions from the Armada Reference Manual', h: '/rulings' },
   { k: 'page', n: 'Rulebook', s: 'The Rules Reference, campaign guides and tournament regulations', h: '/rulebook' },
-  { k: 'page', n: 'Community changelog', s: 'Points changes and errata in the Community Edition card set', h: '/changelog' },
-  { k: 'page', n: 'Reference Manual changelog', s: 'Every ARM revision, with changed text marked', h: '/changelog/arm' },
-  { k: 'page', n: 'Rulings PDF', s: 'Every ruling in one document, saved as a PDF from your browser', h: '/rulings-pdf' },
+  { k: 'page', n: 'Community changelog', s: 'New cards, point changes and errata by release', h: '/changelog' },
+  { k: 'page', n: 'Reference Manual changelog', s: 'Changes to the Armada Reference Manual by revision', h: '/changelog/arm' },
+  { k: 'page', n: 'Rulings PDF', s: 'Print rulings or save a PDF with optional card images', h: '/rulings-pdf' },
   { k: 'page', n: 'Compare cards', s: 'Side-by-side stats for up to 4 cards', h: '/compare' },
-  { k: 'page', n: 'Getting started', s: 'New to Star Wars: Armada', h: '/guide' },
-  { k: 'page', n: 'Resources', s: 'Community, tools, printing and rules links', h: '/resources' },
+  { k: 'page', n: 'Getting started', s: 'Card types, fleet building and how to use the wiki', h: '/guide' },
+  { k: 'page', n: 'Resources', s: 'Fleet builders, tournament tools and places to play', h: '/resources' },
 ];
 
 // Rule topics people look up by name. Card clarifications are named after cards, which

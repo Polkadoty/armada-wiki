@@ -43,10 +43,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!found) return {};
   const { objective, key, catalog } = found;
   const face = cardFace(objective.cardimage, catalog.imageStyles, 'poker');
-  const rule = (objective.special_rule ?? objective.setup ?? '').replace(/:[a-z_-]+:/gi, '').replace(/\s+/g, ' ').trim();
   return {
     title: `${objective.name} (${typeLabel(objective)} objective)`,
-    description: `${objective.name}, a ${typeLabel(objective).toLowerCase()} objective for Star Wars: Armada. ${rule}`.slice(0, 300),
+    description: `${objective.name} · ${typeLabel(objective)} objective for Star Wars: Armada. Check setup, special rules and scoring.`,
     alternates: { canonical: `/objectives/${key}` },
     openGraph: { type: 'article', images: face ? [{ url: face.src, width: face.width, height: face.height, alt: objective.name }] : undefined },
   };

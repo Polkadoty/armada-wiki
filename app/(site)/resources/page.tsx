@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
+import { ARM_CHANGELOG_SOURCE } from '@/lib/armChangelog';
 import { ExternalLink } from 'lucide-react';
 import { ProseSheet } from '@/components/wiki/ProseSheet';
 
 export const metadata: Metadata = {
   title: 'Resources',
-  description: 'Links for Star Wars: Armada players: community hubs, fleet and tournament tools, rules, printing and where to buy.',
+  description: 'Community hubs, fleet and tournament tools, rules documents, stores and card printing for Star Wars: Armada players.',
   alternates: { canonical: '/resources' },
 };
 
@@ -12,7 +13,7 @@ const resources = {
   community: [
     {
       name: 'Armada Legacy Discord',
-      description: 'The main community hub for Armada Legacy discussion, fleet building, and finding games',
+      description: 'Community Discord for Armada Legacy discussion, fleet building and finding games',
       url: 'https://discord.gg/armadalegacy',
     },
     {
@@ -22,60 +23,60 @@ const resources = {
     },
     {
       name: 'Armada YouTube',
-      description: 'Battle reports, tutorials, and strategy content',
+      description: 'YouTube search for Armada battle reports, tutorials and strategy videos',
       url: 'https://www.youtube.com/results?search_query=star+wars+armada',
     },
   ],
   tools: [
     {
       name: 'Star Forge Fleet Builder',
-      description: 'Build, save, and share your Armada fleets online',
+      description: 'Build, save, print and share Armada fleets online',
       url: 'https://star-forge.tools',
     },
     {
       name: 'T5 Tools',
-      description: 'Tournament organization, pairings, and results tracking',
+      description: 'Tournament pairings, scoring and results tracking',
       url: 'https://t5.tools',
     },
   ],
   purchasing: [
     {
       name: 'Fantasy Flight Games',
-      description: 'Official store for Star Wars: Armada products',
+      description: 'Browse the original Armada product catalog',
       url: 'https://www.fantasyflightgames.com/en/products/star-wars-armada/',
     },
     {
       name: 'Amazon',
-      description: 'Find new and used Armada products',
+      description: 'Search new and used Star Wars: Armada listings',
       url: 'https://www.amazon.com/s?k=star+wars+armada',
     },
     {
       name: 'Miniature Market',
-      description: 'Specialty retailer for miniatures games',
+      description: 'Check prices and availability for Armada miniatures',
       url: 'https://www.miniaturemarket.com/searchresults?q=star+wars+armada',
     },
   ],
   printing: [
     {
       name: 'Armada Legacy Print Files',
-      description: 'Official print-ready files for Legacy expansion cards',
+      description: 'Print-ready files for Armada Legacy expansion cards',
       url: 'https://armadalegacy.com/print',
     },
     {
       name: 'MakePlayingCards',
-      description: 'High-quality custom card printing service',
+      description: 'Custom card printing service for community and expansion cards',
       url: 'https://www.makeplayingcards.com/',
     },
   ],
   rules: [
     {
       name: 'Armada Reference Manual',
-      description: 'The full rules reference the wiki\'s rulings follow (PDF)',
-      url: 'https://d2j4aq9mja0i3a.cloudfront.net/armada-reference-manual/ARM%20v1.1.pdf',
+      description: `Download the manual used for wiki rulings (${ARM_CHANGELOG_SOURCE.currentVersion} PDF)`,
+      url: ARM_CHANGELOG_SOURCE.fullDocumentUrl,
     },
     {
       name: 'Armada Legacy Rules',
-      description: 'Rules and FAQ for Armada Legacy content',
+      description: 'Rules and FAQ for Armada Legacy',
       url: 'https://armadalegacy.com/rules',
     },
   ],
@@ -85,13 +86,13 @@ const SECTIONS: Array<{ title: string; items: Array<{ name: string; description:
   { title: 'Community', items: resources.community },
   { title: 'Tools', items: resources.tools },
   { title: 'Rules', items: resources.rules },
-  { title: 'Where to buy', items: resources.purchasing },
+  { title: 'Products and stores', items: resources.purchasing },
   { title: 'Printing cards', items: resources.printing },
 ];
 
 export default function ResourcesPage() {
   return (
-    <ProseSheet title="Resources" intro="Links for Armada players.">
+    <ProseSheet title="Resources" intro="Find a game, build a fleet or print the cards you need.">
       {SECTIONS.map((section) => (
         <section key={section.title}>
           <h2>{section.title}</h2>

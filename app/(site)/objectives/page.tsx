@@ -8,7 +8,7 @@ export const revalidate = false;
 
 export const metadata: Metadata = {
   title: 'Objectives',
-  description: 'Every Star Wars: Armada objective card: assault, defense, navigation, skirmish and campaign, with setup, special rules and rulings.',
+  description: 'Look up setup instructions, special rules and scoring for Star Wars: Armada objectives.',
   alternates: { canonical: '/objectives' },
 };
 
@@ -16,7 +16,7 @@ export default async function ObjectivesPage() {
   const entries = objectiveEntries(await getCardCatalog());
   return (
     <div className="wiki-sheet">
-      <BrowseHeader title="Objectives" description="Objective cards grouped by type, with their setup, special rules and scoring." />
+      <BrowseHeader title="Objectives" description="Select an objective to see how to set up the game and score victory points." />
       <BrowseGrid entries={entries} facets={objectiveFacets(entries)} groupBy="type" noun={{ one: 'objective', many: 'objectives' }} layout="poker" />
     </div>
   );

@@ -53,7 +53,7 @@ export default async function RulingsIndexPage() {
         </h1>
         <p className="mt-4 text-rulebook-muted">{RULINGS_DESCRIPTION}</p>
         <p className="mt-2 text-sm text-rulebook-muted">
-          Covers the core game with the Community Edition errata applied, plus Nexus. The <CommunityMark /> mark sets apart the {communityCount} Community Edition cards.
+          The <CommunityMark /> symbol marks {communityCount} Community Edition cards, including revisions to core cards. Nexus has its own section below.
         </p>
       </header>
 
@@ -81,7 +81,7 @@ export default async function RulingsIndexPage() {
           <ScrollText className="mt-0.5 size-5 shrink-0 text-rulebook-accent" aria-hidden />
           <span>
             <span className="block font-bold">Reference Manual changelog</span>
-            <span className="text-sm text-rulebook-muted">Every ARM revision, with the changed text marked.</span>
+            <span className="text-sm text-rulebook-muted">See the wording before and after each revision.</span>
           </span>
         </Link>
         <Link
@@ -91,20 +91,19 @@ export default async function RulingsIndexPage() {
           <span className="mt-0.5 text-xl leading-none"><CommunityMark /></span>
           <span>
             <span className="block font-bold">Community Edition changelog</span>
-            <span className="text-sm text-rulebook-muted">Points changes and errata in the Community Edition card set.</span>
+            <span className="text-sm text-rulebook-muted">Check point costs and card changes by release.</span>
           </span>
         </Link>
       </section>
 
       <footer className="mt-10 space-y-2 text-center text-sm text-rulebook-muted">
         <p>
-          Download the full{' '}
+          Download the{' '}
           <a href={ARM_CHANGELOG_SOURCE.fullDocumentUrl} target="_blank" rel="noreferrer" className="text-rulebook-accent underline-offset-2 hover:underline">
             Armada Reference Manual {ARM_CHANGELOG_SOURCE.currentVersion}
           </a>{' '}
-          as a PDF, or save these rulings as a{' '}
-          <Link href="/rulings-pdf" className="text-rulebook-accent underline-offset-2 hover:underline">single PDF</Link>. For points and stats, see the{' '}
-          <Link href="/ships" className="text-rulebook-accent underline-offset-2 hover:underline">card pages</Link>.
+          PDF or{' '}
+          <Link href="/rulings-pdf" className="text-rulebook-accent underline-offset-2 hover:underline">save the wiki rulings as a PDF</Link>.
         </p>
         <p className="text-xs">Star Wars: Armada is a trademark of Fantasy Flight Games. This is an unofficial fan project.</p>
       </footer>

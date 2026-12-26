@@ -12,9 +12,9 @@ import { bookHref, getBooks, getRulebook, sectionHref, TOURNAMENT_REGULATIONS } 
 export const revalidate = false;
 
 export const metadata: Metadata = {
-  title: { absolute: 'Armada Wiki: Star Wars: Armada cards, rules and rulings' },
+  title: { absolute: 'Star Wars: Armada cards, rules and rulings | Armada Wiki' },
   description:
-    'Every Star Wars: Armada ship, squadron, upgrade and objective with points, stats and rulings, plus the Rules Reference, campaign guides and tournament regulations.',
+    'Look up Star Wars: Armada cards, compare point costs and check rulings. Search the Rules Reference, campaign guides and tournament regulations.',
   alternates: { canonical: '/' },
 };
 
@@ -59,7 +59,7 @@ export default async function HomePage() {
   const glossary = rulebook?.sections.find((section) => section.id === 'glossary');
   const topics = POPULAR_TOPICS.map((title) => glossary?.entries.find((entry) => entry.title === title)).filter((entry) => entry !== undefined);
   const rulebookLinks = [
-    ...(glossary ? [{ href: sectionHref(glossary), title: 'Glossary', text: `${glossary.entries.length} rules topics, each with its FAQ` }] : []),
+    ...(glossary ? [{ href: sectionHref(glossary), title: 'Glossary', text: `${glossary.entries.length} rules topics and related FAQ answers` }] : []),
     ...books.map(({ spec }) => ({
       href: bookHref(spec),
       title: spec.title,
@@ -73,16 +73,16 @@ export default async function HomePage() {
   const total = ships.length + squadrons.length + upgrades.length + objectives.length;
 
   const sections = [
-    { href: '/ships', title: 'Ships', count: ships.length, text: 'Stats, navigation charts, armament and upgrade slots.', cards: showcase(ships, (e) => !e.facets.size.includes('huge')), wide: true },
-    { href: '/squadrons', title: 'Squadrons', count: squadrons.length, text: 'Aces and generics, with keywords and rulings.', cards: showcase(squadrons, (e) => e.facets.kind.includes('ace')) },
-    { href: '/upgrades', title: 'Upgrades', count: upgrades.length, text: 'Every slot, from commanders to titles.', cards: showcase(upgrades, (e) => e.facets.type.includes('commander')) },
-    { href: '/objectives', title: 'Objectives', count: objectives.length, text: 'Setup, special rules and scoring.', cards: showcase(objectives) },
+    { href: '/ships', title: 'Ships', count: ships.length, text: 'Check attack dice, shields and navigation charts.', cards: showcase(ships, (e) => !e.facets.size.includes('huge')), wide: true },
+    { href: '/squadrons', title: 'Squadrons', count: squadrons.length, text: 'Find aces and generic squadrons by faction or keyword.', cards: showcase(squadrons, (e) => e.facets.kind.includes('ace')) },
+    { href: '/upgrades', title: 'Upgrades', count: upgrades.length, text: 'Browse by slot, from commanders to turbolasers.', cards: showcase(upgrades, (e) => e.facets.type.includes('commander')) },
+    { href: '/objectives', title: 'Objectives', count: objectives.length, text: 'Check setup instructions, special rules and scoring.', cards: showcase(objectives) },
   ];
 
   const reference = [
-    { href: '/rulings', title: 'Rulings', text: 'Clarifications for every card, set out like the Armada Reference Manual.' },
-    { href: '/changelog', title: 'Community changelog', text: 'Points changes and errata in the Community Edition card set.' },
-    { href: '/changelog/arm', title: 'Reference Manual changelog', text: 'Every ARM revision, with the changed text marked.' },
+    { href: '/rulings', title: 'Rulings', text: 'Check when a card takes effect and how it interacts with other cards.' },
+    { href: '/changelog', title: 'Community changelog', text: 'See what changed in each release or compare current cards with the final FFG and AMG versions.' },
+    { href: '/changelog/arm', title: 'Reference Manual changelog', text: 'See which rules each revision added, removed or changed.' },
   ];
 
   return (
@@ -90,7 +90,7 @@ export default async function HomePage() {
       <section className="wiki-sheet text-center">
         <h1 className="wiki-page-title !text-[clamp(36px,6vw,64px)]">Armada Wiki</h1>
         <p className="mx-auto mt-4 max-w-2xl text-[17px] text-rulebook-muted">
-          Cards, rules and rulings for Star Wars: Armada, covering the core game, the Community Edition errata and Nexus.
+          Look up a card, check its point cost or settle a rules question during a game of Star Wars: Armada.
         </p>
         <SearchButton className="mx-auto mt-6 flex h-12 w-full max-w-xl items-center gap-3 rounded-md border border-rulebook-accent/25 bg-white/70 px-4 text-left text-rulebook-muted shadow-sm transition-colors hover:border-rulebook-accent/50">
           <Search className="size-5 text-rulebook-accent" aria-hidden />
@@ -125,8 +125,7 @@ export default async function HomePage() {
             </h2>
           </div>
           <p className="mt-3 text-[17px] text-rulebook-muted">
-            The Rules Reference, with each FAQ answer in the rule it covers, plus the campaign guides and the tournament regulations.
-            {rulebook?.version && <> Rules Reference version {rulebook.version}.</>}
+            Look up a rule and its FAQ answers together in the Rules Reference{rulebook?.version && <> v{rulebook.version}</>}.
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             <Link
@@ -145,8 +144,8 @@ export default async function HomePage() {
             </SearchButton>
           </div>
           {topics.length > 0 && glossary && (
-            <nav aria-label="Popular rules" className="mt-5">
-              <div className="wiki-section-title">Popular rules</div>
+            <nav aria-label="Frequently used rules" className="mt-5">
+              <div className="wiki-section-title">Frequently used rules</div>
               <div className="flex flex-wrap gap-1.5">
                 {topics.map((entry) => (
                   <Link

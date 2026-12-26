@@ -8,7 +8,7 @@ export const revalidate = false;
 
 export const metadata: Metadata = {
   title: 'Squadrons',
-  description: 'Every Star Wars: Armada squadron card, aces and generics, with points, keywords and rulings.',
+  description: 'Find Star Wars: Armada aces and generic squadrons by faction or keyword. Check point costs, abilities and rulings.',
   alternates: { canonical: '/squadrons' },
 };
 
@@ -16,7 +16,7 @@ export default async function SquadronsPage() {
   const entries = squadronEntries(await getCardCatalog());
   return (
     <div className="wiki-sheet">
-      <BrowseHeader title="Squadrons" description="Aces and generic squadrons, grouped by faction. Filter by keyword to list every BOMBER or ESCORT." />
+      <BrowseHeader title="Squadrons" description="Filter aces and generic squadrons by faction or keyword, such as Bomber or Escort." />
       <BrowseGrid entries={entries} facets={squadronFacets(entries)} groupBy="faction" noun={{ one: 'squadron', many: 'squadrons' }} layout="poker" />
     </div>
   );

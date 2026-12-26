@@ -260,20 +260,20 @@ export function SiteSearch({ open, onOpenChange, initialScope = 'all' }: { open:
               Type a card name, a keyword such as <span className="font-aero font-bold">BOMBER</span>, or words from a card&apos;s text.
             </p>
           )}
-          {!index && !failed && <p className="px-3 py-8 text-center text-sm text-rulebook-muted">Loading the search index</p>}
+          {!index && !failed && <p className="px-3 py-8 text-center text-sm text-rulebook-muted">Loading search…</p>}
           {failed && <p className="px-3 py-8 text-center text-sm text-rulebook-muted">Search is unavailable right now. Try again in a moment.</p>}
           {query && index && flat.length === 0 && (
             <p className="px-3 py-8 text-center text-sm text-rulebook-muted">
-              Nothing matches &quot;{query}&quot;
+              No results for “{query}”
               {scope !== 'all' && (
                 <>
-                  {' '}in {scopeInfo.label.toLowerCase()}.{' '}
+                  {' '}in {scopeInfo.label}.{' '}
                   <button type="button" onClick={() => setScope('all')} className="text-rulebook-accent underline underline-offset-2">
                     Search everything
                   </button>
                 </>
               )}
-              {scope === 'all' && '.'}
+              {scope === 'all' && '. Try a shorter name or a keyword.'}
             </p>
           )}
 

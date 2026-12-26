@@ -7,7 +7,7 @@ import {
 } from './build';
 
 export const RULINGS_TITLE = 'Rulings';
-export const RULINGS_DESCRIPTION = 'Rulings and clarifications for Star Wars: Armada, following the Armada Reference Manual.';
+export const RULINGS_DESCRIPTION = 'Check card timing and interactions using rulings from the Armada Reference Manual.';
 
 export interface RulingsGroup {
   id: string;
@@ -127,7 +127,7 @@ export const RULINGS_PAGES: RulingsPageSpec[] = [
     href: '/rulings/upgrades',
     title: 'Upgrades',
     navLabel: 'All upgrades',
-    description: 'Rulings for every upgrade card, by upgrade type.',
+    description: 'Find rulings by upgrade type.',
     select: (cards) => byUpgradeType(cards.filter((card) => card.category === 'upgrades')),
   },
   ...UPGRADE_TYPE_ORDER.map((type): RulingsPageSpec => ({

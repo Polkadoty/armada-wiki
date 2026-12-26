@@ -88,8 +88,8 @@ export function CompareTool({ cards }: { cards: Record<CompareKind, CompareCard[
             onKeyDown={(event) => {
               if (event.key === 'Enter' && matches[0]) add(matches[0]);
             }}
-            placeholder={selected.length >= MAX ? 'Remove a card to add another' : `Add a ${kind} by name`}
-            aria-label={`Add a ${kind}`}
+            placeholder={selected.length >= MAX ? 'Remove a card to add another' : `Search by ${kind} name`}
+            aria-label={`Add ${kind === 'upgrade' ? 'an' : 'a'} ${kind}`}
             className="h-10 w-full rounded-md border border-rulebook-accent/20 bg-white/70 pl-9 pr-3 text-[15px] placeholder:text-rulebook-muted focus:border-rulebook-accent/50 focus:outline-none disabled:opacity-60"
           />
           {matches.length > 0 && (
@@ -112,7 +112,7 @@ export function CompareTool({ cards }: { cards: Record<CompareKind, CompareCard[
       </div>
 
       {selected.length === 0 ? (
-        <p className="py-20 text-center italic text-rulebook-muted">Add a card to start comparing. Card pages also have a Compare button.</p>
+        <p className="py-20 text-center italic text-rulebook-muted">Search for a card above or select Compare on a card page.</p>
       ) : (
         <div className="mt-6 overflow-x-auto">
           <table className="w-full min-w-[560px] table-fixed border-separate border-spacing-0 text-[15px]">

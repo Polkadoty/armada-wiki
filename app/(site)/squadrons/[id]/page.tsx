@@ -35,10 +35,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { squadron, key, catalog } = found;
   const name = squadronName(squadron);
   const face = cardFace(squadron.cardimage, catalog.imageStyles, 'poker');
-  const intro = squadron['ace-name'] ? `${name}, a ${squadron.name} ace` : `${squadron.name}, a squadron`;
+  const intro = squadron['ace-name'] ? `${name} (${squadron.name})` : squadron.name;
   return {
     title: `${name} (${squadron.points})`,
-    description: `${intro} for ${factionLabel(squadron.faction)} in Star Wars: Armada. ${squadron.points} points, hull ${squadron.hull}, speed ${squadron.speed}. ${squadron.ability ?? ''}`.trim().slice(0, 300),
+    description: `${intro} · ${factionLabel(squadron.faction)} · ${squadron.points} points. Hull ${squadron.hull}, speed ${squadron.speed}. View attack dice, keywords and abilities.`,
     alternates: { canonical: `/squadrons/${key}` },
     openGraph: { type: 'article', images: face ? [{ url: face.src, width: face.width, height: face.height, alt: name }] : undefined },
   };

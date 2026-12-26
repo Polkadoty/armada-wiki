@@ -66,16 +66,16 @@ export default async function RulebookIndexPage() {
       </header>
 
       {!book && (
-        <p className="mt-10 text-center text-rulebook-muted">The rules reference is not available from the card API yet. Check back soon.</p>
+        <p className="mt-10 text-center text-rulebook-muted">The Rules Reference couldn’t load. Refresh the page to try again.</p>
       )}
 
       {sections.length > 0 && (
         <>
-          <h2 className="wiki-section-title mt-8">Rules reference</h2>
+          <h2 className="wiki-section-title mt-8">Rules Reference</h2>
           <ContentsList items={sections.map((section) => ({ href: sectionHref(section), title: section.title, count: section.entries.length }))} />
           <p className="mt-2 text-sm text-rulebook-muted">
-            The FAQ answers sit in the glossary topic they cover, and the card clarifications also appear in each card&apos;s{' '}
-            <Link href="/rulings" className="text-rulebook-accent underline-offset-2 hover:underline">rulings</Link>.
+            FAQ answers appear under the relevant glossary entry. For card interactions, see{' '}
+            <Link href="/rulings" className="text-rulebook-accent underline-offset-2 hover:underline">Rulings</Link>.
           </p>
         </>
       )}
@@ -85,7 +85,7 @@ export default async function RulebookIndexPage() {
           <h2 className="wiki-section-title mt-8">Campaign guides</h2>
           <ContentsList items={guides.map(({ spec, book: guide }) => ({ href: bookHref(spec), title: spec.title, count: guide.sections.length, unit: 'chapters' }))} />
           <p className="mt-2 text-sm text-rulebook-muted">
-            Both guides include the errata from the Rules Reference, applied to their text, and the Rules Reference FAQ for each campaign.
+            Both guides include corrections and FAQ answers from the Rules Reference.
           </p>
         </>
       )}
@@ -113,10 +113,6 @@ export default async function RulebookIndexPage() {
       )}
 
       <footer className="mt-12 space-y-2 text-center text-sm text-rulebook-muted">
-        <p>
-          Card-by-card clarifications from the Armada Reference Manual are in{' '}
-          <Link href="/rulings" className="text-rulebook-accent underline-offset-2 hover:underline">Rulings</Link>.
-        </p>
         <p className="text-xs">
           Rules text © Atomic Mass Games. Star Wars: Armada is a trademark of Fantasy Flight Games. This is an unofficial fan project.
         </p>

@@ -57,7 +57,7 @@ export default async function RulebookPage() {
           </h1>
           <p className="mt-5 max-w-xl text-[17px] text-rulebook-muted">{RULINGS_DESCRIPTION}</p>
           <p className="mt-2 text-sm text-rulebook-muted">
-            Core game with the Community Edition errata applied, plus Nexus. Card data as of {formatDate(manifest?.globalLastModified)}.
+            Includes core cards, Community Edition revisions and Nexus. Card data updated {formatDate(manifest?.globalLastModified)}.
           </p>
 
           <nav aria-label="Contents" className="mt-12 w-full max-w-md text-left">

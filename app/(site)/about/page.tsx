@@ -12,37 +12,36 @@ export default function AboutPage() {
   return (
     <ProseSheet title="About" intro="A community reference for Star Wars: Armada.">
       <p>
-        The Armada Wiki lists every ship, squadron, upgrade and objective with its points, stats and rulings. Players build it, and it is not
-        affiliated with Fantasy Flight Games or Atomic Mass Games.
+        Armada players maintain this wiki. We have no affiliation with Fantasy Flight Games or Atomic Mass Games.
       </p>
 
       <h2>Card data</h2>
-      <p>Card data comes from the Swarmada API, the same source Star Forge uses. The wiki covers three sets of cards:</p>
+      <p>Card data comes from the Swarmada API, the same source Star Forge uses. The Content filter lets you choose which cards to show.</p>
       <ul>
-        <li><strong>Core.</strong> The official Star Wars: Armada cards.</li>
-        <li><strong>Community.</strong> The Community Edition. Its errata replace the core cards they change, and it adds new cards.</li>
-        <li><strong>Nexus.</strong> A community expansion with new ships, squadrons and upgrades.</li>
+        <li><strong>Core.</strong> Official Star Wars: Armada cards.</li>
+        <li><strong>Community.</strong> New cards and revisions from Community Edition. When a card changes, the wiki shows the revised version.</li>
+        <li><strong>Nexus.</strong> A community expansion adding new ships, squadrons and upgrades.</li>
       </ul>
       <p>
-        Card pages show the new card designs where they exist. Each card page can switch back to the original printing.
+        To see how a card has changed, open the <Link href="/changelog">Community Edition changelog</Link>. If a card has two designs, select <strong>Original printing</strong> below the image to switch between them.
       </p>
 
       <h2>Rulings</h2>
       <p>
-        <Link href="/rulings">Rulings</Link> collects the clarifications for each card and follows the Armada Reference Manual. The{' '}
-        <Link href="/changelog/arm">Reference Manual changelog</Link> lists every ARM revision.
+        The <Link href="/rulings">Rulings</Link> section follows the Armada Reference Manual. The{' '}
+        <Link href="/changelog/arm">Reference Manual changelog</Link> highlights wording changes in each revision.
       </p>
 
       <h2>Related tools</h2>
       <ul>
-        <li><a href="https://star-forge.tools">Star Forge</a> builds, saves, prints and shares fleets.</li>
-        <li><a href="https://t5.tools">T5 Tools</a> runs tournaments: pairings, scoring and results.</li>
+        <li><a href="https://star-forge.tools">Star Forge</a> lets you build, save, print and share fleets.</li>
+        <li><a href="https://t5.tools">T5 Tools</a> handles tournament pairings, scoring and results.</li>
       </ul>
 
       <h2>Report a problem</h2>
       <p>
-        Use <strong>Report a bug</strong> at the bottom of any page for wrong card data or a broken page. For a card, you can also leave a comment
-        on its page.
+        Use <strong>Report a bug</strong> in the footer to flag wrong card data or site issues. You can also leave a comment directly on any card
+        page.
       </p>
     </ProseSheet>
   );

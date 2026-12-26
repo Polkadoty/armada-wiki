@@ -50,7 +50,7 @@ const textContext = { linkIndex: new Map() };
 function ChangeEntry({ entry }: { entry: ChangelogEntry }) {
   const details = entry.changes.map((change) => change.summary);
   if (entry.status === 'added') details.unshift(...entry.additionDetails);
-  if (!entry.baselineFound) details.push('Original version unavailable for comparison.');
+  if (!entry.baselineFound) details.push('No earlier version is available for comparison.');
 
   const textChanges = entry.changes.filter(change => change.longForm);
   return (
@@ -135,7 +135,7 @@ export async function CommunityChanges({ versioned }: { versioned: boolean }) {
             />
           )}
         </nav>
-        {!versioned && <p className={styles.note}>All changes since the final FFG and AMG card set.</p>}
+        {!versioned && <p className={styles.note}>Current Community Edition cards compared with the last versions published by FFG and AMG.</p>}
         {warnings.length > 0 && <p className={styles.note} role="status">Some card data is unavailable. Comparisons may be incomplete.</p>}
         {!hasData && <p className={styles.note}>Card data is temporarily unavailable.</p>}
         {groups.map(group => (

@@ -9,7 +9,7 @@ export const revalidate = false;
 
 export const metadata: Metadata = {
   title: 'Compare cards',
-  description: 'Compare up to four Star Wars: Armada ships, squadrons or upgrades side by side: points, hull, dice, defense tokens and more.',
+  description: 'Compare point costs and card stats for up to four Star Wars: Armada ships, squadrons or upgrades.',
   alternates: { canonical: '/compare' },
 };
 
@@ -17,7 +17,7 @@ export default async function ComparePage() {
   const cards = compareCards(await getCardCatalog());
   return (
     <div className="wiki-sheet">
-      <BrowseHeader title="Compare" description="Pick up to four cards of the same kind to see their stats side by side. The address bar keeps your picks, so you can share them." />
+      <BrowseHeader title="Compare" description="Compare up to four cards of the same type. Copy the page link to share your comparison." />
       <Suspense>
         <CompareTool cards={cards} />
       </Suspense>

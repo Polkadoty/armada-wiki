@@ -30,8 +30,8 @@ const SHEET =
 const SECTION_NOTES: Record<string, React.ReactNode> = {
   'card-clarifications': (
     <>
-      These clarifications also appear in each card&apos;s <Link href="/rulings" className="card-ref">rulings</Link>. For the current card
-      errata, see the <Link href="/changelog" className="card-ref">Community changelog</Link>.
+      For card interactions, see <Link href="/rulings" className="card-ref">Rulings</Link>. For changes to card text and point costs,
+      see the <Link href="/changelog/overall" className="card-ref">Community Edition changelog</Link>.
     </>
   ),
 };

@@ -64,8 +64,8 @@ export function RulebookToolbar({ cardCount }: { cardCount: number }) {
         <span className="text-sm text-rulebook-muted">{cardCount} cards</span>
       </div>
       <p className="mt-3 text-sm text-rulebook-muted">
-        Your browser makes the PDF. In the print dialog, set the destination to <strong>Save as PDF</strong>. Chrome and Edge give the best
-        result and add page numbers. With card images the PDF is about 50 MB and 560 pages. Without them it is about 7 MB and 420 pages.
+        Choose <strong>Save as PDF</strong> in the print dialog. Clear <strong>Include card images</strong> for a smaller file
+        (about 7 MB instead of 50 MB). For page numbers, use Chrome or Edge.
       </p>
     </div>
   );

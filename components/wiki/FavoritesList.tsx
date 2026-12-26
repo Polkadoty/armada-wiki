@@ -35,7 +35,7 @@ export function FavoritesList() {
     return (
       <div className="py-16 text-center text-rulebook-muted">
         <Heart className="mx-auto size-8 text-rulebook-accent/50" aria-hidden />
-        <p className="mt-3">No favorites yet. Open any card and use the heart to save it here.</p>
+        <p className="mt-3">Select the heart on a card to save it here.</p>
         <Link href="/ships" className="mt-4 inline-block text-rulebook-accent hover:underline">Browse ships</Link>
       </div>
     );

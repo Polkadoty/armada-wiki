@@ -37,10 +37,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!found) return {};
   const { chassis, model, modelKey, catalog } = found;
   const face = cardFace(model.cardimage, catalog.imageStyles, 'ship');
-  const description = `${model.name}, a ${SIZE_LABELS[chassis.size]?.toLowerCase() ?? ''} ${factionLabel(model.faction)} ship for Star Wars: Armada. ${model.points} points, hull ${chassis.hull}, command ${model.values?.command}. Stats, navigation chart, armament and upgrade slots.`;
   return {
     title: `${model.name} (${model.points})`,
-    description: description.replace(/\s+/g, ' '),
+    description: `${model.name} · ${factionLabel(model.faction)} · ${model.points} points. Hull ${chassis.hull}, command ${model.values.command}. View the navigation chart, attack dice and upgrade slots.`,
     alternates: { canonical: shipHref(chassisId, modelKey) },
     openGraph: { type: 'article', images: face ? [{ url: face.src, width: face.width, height: face.height, alt: model.name }] : undefined },
   };

@@ -4,14 +4,14 @@ import { FavoritesList } from '@/components/wiki/FavoritesList';
 
 export const metadata: Metadata = {
   title: 'Favorites',
-  description: 'Cards you saved on the Armada Wiki.',
+  description: 'Your saved Armada Wiki cards.',
   robots: { index: false },
 };
 
 export default function FavoritesPage() {
   return (
     <div className="wiki-sheet">
-      <BrowseHeader title="Favorites" description="Cards you saved with the heart on a card page. Only this browser keeps the list." />
+      <BrowseHeader title="Favorites" description="Favorites are saved in this browser only." />
       <FavoritesList />
     </div>
   );

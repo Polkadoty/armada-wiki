@@ -12,7 +12,7 @@ import styles from './arm-changelog.module.css';
 
 export const metadata: Metadata = {
   title: 'Reference Manual changelog',
-  description: 'Every revision of the Armada Reference Manual, with added and removed text marked.',
+  description: 'Compare revisions of the Armada Reference Manual. Each entry highlights the text added or removed.',
 };
 
 function formatDate(value: string): string {
