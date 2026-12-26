@@ -112,6 +112,7 @@ const IGNORED_GAMEPLAY_FIELDS = new Set([
   'alias',
   'team',
   'release',
+  'pointsHistory',
   'expansion',
   'artwork',
   'cardimage',
@@ -779,12 +780,21 @@ export function buildCommunityChangelog(payloads: ChangelogPayloads): CommunityC
     historical.filter(card => priorRelease(card)?.id === 'legacy-wave-0' && WAVE_ZERO_ORIGINALS[card.id]),
   );
   const byLabel = new Map<string, RawEntity[]>();
-  for (const card of community) {
-    const release = asString(card.item.release).trim() || 'Unversioned';
-    const label = release === 'Community01' ? 'Community' : release;
+  function register(label: string, card: RawEntity) {
     const cards = byLabel.get(label) ?? [];
     cards.push(card);
     byLabel.set(label, cards);
+  }
+  for (const card of community) {
+    const release = asString(card.item.release).trim() || 'Unversioned';
+    const current = ['Community', 'Community01'].includes(release) ? 'CE-01' : release;
+    // Points-only revisions retain their earlier costs on the current API card.
+    for (const [label, points] of Object.entries(asObject(card.item.pointsHistory))) {
+      if (label !== current && typeof points === 'number') {
+        register(label, { ...card, item: { ...card.item, points } });
+      }
+    }
+    register(current, card);
   }
   for (const title of [...byLabel.keys()].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
     appendRelease({ id: 'release-' + encodeURIComponent(title), title }, byLabel.get(title)!);

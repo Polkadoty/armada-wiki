@@ -145,6 +145,8 @@ export async function CommunityChanges({ versioned }: { versioned: boolean }) {
             {versioned && (
               <header className={styles.release}>
                 <h2><a href={'#' + encodeURIComponent(group.id)}>{group.title}</a></h2>
+                {group.title === 'CE-02' && <p>Winter 2026–27 Points Update</p>}
+                {group.title === 'CE-01' && <p>Community Edition launch</p>}
                 {group.date && <time dateTime={group.date}>{formatDate(group.date)}</time>}
               </header>
             )}

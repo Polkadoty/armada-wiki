@@ -275,7 +275,7 @@ test('distinguishes net changes from successive revisions and omits unchanged re
   const log = buildCommunityChangelog({ community, core, arc, legacy: emptySource() });
   assert.equal(log.summary.total, 2);
   assert.equal(allEntries(log).find(e => e.name === 'Commander').pointChange.before, 30);
-  assert.deepEqual(log.releases.map(r => r.title), ['Community', 'ARC02', 'ARC01']);
+  assert.deepEqual(log.releases.map(r => r.title), ['CE-01', 'ARC02', 'ARC01']);
   assert.equal(log.releases[0].summary.total, 1);
   assert.equal(allEntries(log.releases[0])[0].pointChange.before, 25);
   assert.equal(allEntries(log.releases[2])[0].pointChange.before, 30);
@@ -318,6 +318,29 @@ test('matches renamed ships and treats a revised Legacy original as new relative
   const log = buildCommunityChangelog({ community, core: emptySource(), legacy, arc: emptySource() });
   assert.equal(log.summary.added, 2);
   assert.equal(log.summary.pointChanges, 0);
-  assert.deepEqual(log.releases.map(r => r.title), ['Community', 'Legacy Wave 1', 'Legacy Wave 0']);
+  assert.deepEqual(log.releases.map(r => r.title), ['CE-01', 'Legacy Wave 1', 'Legacy Wave 0']);
   assert.deepEqual(allEntries(log.releases[0]).map(e => e.pointChange.before).sort(), [30, 48]);
+});
+
+test('CE-02 compares revised cards with CE-01 and newly changed cards with core', () => {
+  const core = emptySource();
+  const community = emptySource();
+  core.upgrades.draven = { name: 'Draven', points: 20, ability: 'Original.' };
+  core.upgrades.tarkin = { name: 'Tarkin', points: 28 };
+  community.upgrades['draven-errata-community'] = {
+    name: 'Draven', points: 26, ability: 'Revised.', release: 'CE-02', pointsHistory: { 'CE-01': 22 },
+  };
+  community.upgrades['tarkin-errata-community'] = { name: 'Tarkin', points: 24, release: 'CE-02' };
+  community.upgrades['poggle-community'] = {
+    name: 'Poggle', points: 23, release: 'CE-02', pointsHistory: { 'CE-01': 20 },
+  };
+  const log = buildCommunityChangelog({ community, core, arc: emptySource(), legacy: emptySource() });
+  const [winter, launch] = log.releases;
+  assert.deepEqual(log.releases.map(r => r.title), ['CE-02', 'CE-01']);
+  assert.equal(winter.summary.pointChanges, 3);
+  assert.ok(allEntries(winter).every(e => e.changes.length === 0));
+  assert.equal(allEntries(winter).find(e => e.name === 'Draven').pointChange.before, 22);
+  assert.equal(allEntries(launch).find(e => e.name === 'Draven').points, 22);
+  assert.equal(allEntries(log).find(e => e.name === 'Draven').pointChange.before, 20);
+  assert.equal(allEntries(log).find(e => e.name === 'Poggle').status, 'added');
 });
