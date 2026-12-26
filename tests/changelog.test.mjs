@@ -1,3 +1,4 @@
+import { compareWording } from '../lib/wording.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildCommunityChangelog } from '../lib/changelog.ts';
@@ -130,7 +131,7 @@ test('describes defense-token and squadron-keyword changes naturally', () => {
     'ace-name': 'Test Pilot',
     points: 18,
     tokens: { def_brace: 1, def_scatter: 1 },
-    abilities: { escort: false, rogue: true },
+    abilities: { escort: false, rogue: true, dodge: 1, relay: 0, counter: 2, snipe: 3 },
   };
 
   const core = emptySource();
@@ -141,7 +142,7 @@ test('describes defense-token and squadron-keyword changes naturally', () => {
     'ace-name': 'Test Pilot',
     points: 18,
     tokens: { def_brace: 2, def_scatter: 0 },
-    abilities: { escort: true, rogue: false },
+    abilities: { escort: true, rogue: false, dodge: 0, relay: 2, counter: 1 },
   };
 
   const changelog = buildCommunityChangelog({
@@ -154,8 +155,12 @@ test('describes defense-token and squadron-keyword changes naturally', () => {
 
   assert.ok(summaries.includes('Loses 1 brace token.'));
   assert.ok(summaries.includes('Gains 1 scatter token.'));
-  assert.ok(summaries.includes('Loses Escort Keyword.'));
-  assert.ok(summaries.includes('Gains Rogue Keyword.'));
+  assert.ok(summaries.includes('Lost the “Escort” keyword.'));
+  assert.ok(summaries.includes('Gained the “Rogue” keyword.'));
+  assert.ok(summaries.includes('Gained the “Dodge” keyword.'));
+  assert.ok(summaries.includes('Lost the “Relay 2” keyword.'));
+  assert.ok(summaries.includes('Gained the “Snipe 3” keyword.'));
+  assert.ok(summaries.includes('Counter changed from 1 to 2.'));
 });
 
 test('describes modification, objective scoring, and full card-text replacements', () => {
@@ -343,4 +348,53 @@ test('CE-02 compares revised cards with CE-01 and newly changed cards with core'
   assert.equal(allEntries(launch).find(e => e.name === 'Draven').points, 22);
   assert.equal(allEntries(log).find(e => e.name === 'Draven').pointChange.before, 20);
   assert.equal(allEntries(log).find(e => e.name === 'Poggle').status, 'added');
+});
+
+test('CE-01 keyword updates include unchanged squadrons without leaking into other releases', () => {
+  const core = emptySource();
+  const community = emptySource();
+  for (const key of ['screen', 'strategic', 'escort']) {
+    const card = { type: 'squadron', faction: 'rebel', name: key, points: 12, abilities: { [key]: true } };
+    core.squadrons[key] = card;
+    community.squadrons[key + '-errata-community'] = {
+      ...card, release: 'CE-02', points: 10, pointsHistory: { 'CE-01': 12 },
+    };
+  }
+  const log = buildCommunityChangelog({ core, community, arc: emptySource(), legacy: emptySource() });
+  const [winter, launch] = log.releases;
+  assert.equal(launch.summary.changed, 2);
+  assert.deepEqual(allEntries(launch).flatMap(e => e.keywordUpdates), [
+    'Updated the “Screen” keyword.', 'Updated the “Strategic” keyword.',
+  ]);
+  assert.deepEqual(allEntries(log).flatMap(e => e.keywordUpdates), [
+    'CE-01 updated the “Screen” keyword.', 'CE-01 updated the “Strategic” keyword.',
+  ]);
+  assert.deepEqual(allEntries(winter).flatMap(e => e.keywordUpdates), []);
+});
+
+test('wording comparisons preserve both versions and isolate edits around icons', () => {
+  const before = 'Spend :nav: from his card to gain 1 token.';
+  const after = 'Spend :nav: from this card to gain 2 tokens.';
+  const { old, current } = compareWording(before, after);
+  assert.equal(old.map(p => p.text).join(''), before);
+  assert.equal(current.map(p => p.text).join(''), after);
+  assert.deepEqual(old.filter(p => p.changed).map(p => p.text), ['his', '1', 'token']);
+  assert.deepEqual(current.filter(p => p.changed).map(p => p.text), ['this', '2', 'tokens']);
+});
+
+test('command token changes combine icon and amount into one line per effect', () => {
+  const core = emptySource();
+  const community = emptySource();
+  core.upgrades['test-team'] = {
+    name: 'Test Team', type: 'support-team', start_command: { start_amount: 0 }, exhaust: { ready_amount: 0 },
+  };
+  community.upgrades['test-team-errata-community'] = {
+    name: 'Test Team', type: 'support-team',
+    start_command: { start_amount: 1, start_icon: ['nav'] },
+    exhaust: { ready_amount: 1, ready_token: ['nav'] },
+  };
+  const log = buildCommunityChangelog({ core, community, arc: emptySource(), legacy: emptySource() });
+  assert.deepEqual(allEntries(log)[0].changes.map(c => c.summary), [
+    'Spend 1 navigate token to ready this card.', 'Starts with 1 navigate token.',
+  ]);
 });

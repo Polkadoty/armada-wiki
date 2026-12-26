@@ -40,6 +40,7 @@ export interface ChangelogEntry {
     direction: 'increase' | 'decrease';
   };
   changes: ChangelogFieldChange[];
+  keywordUpdates: string[];
   additionDetails: string[];
   rulingCount: number;
   inheritedRulingCount: number;
@@ -497,7 +498,7 @@ function humanize(value: string): string {
 
 function fieldLabel(path: string): string {
   if (FIELD_LABELS[path]) return FIELD_LABELS[path];
-  if (path.startsWith('abilities.')) return humanize(path.slice('abilities.'.length));
+  if (path.startsWith('abilities.')) return keywordLabel(path.slice('abilities.'.length));
   if (path.startsWith('restrictions.')) return humanize(path.slice('restrictions.'.length));
   if (path.startsWith('start_command.')) return `Starting ${humanize(path.slice('start_command.'.length)).toLowerCase()}`;
   if (path.startsWith('exhaust.')) return `Exhaust ${humanize(path.slice('exhaust.'.length)).toLowerCase()}`;
@@ -545,6 +546,8 @@ function fullQuote(value: string): string {
 }
 
 function summarizeTextChange(before: string, after: string): string {
+  if (before === 'None') return `Added ${fullQuote(after)}`;
+  if (after === 'None') return `Removed ${fullQuote(before)}`;
   const beforeWords = before.split(/\s+/).filter(Boolean);
   const afterWords = after.split(/\s+/).filter(Boolean);
   let prefix = 0;
@@ -578,6 +581,9 @@ function summarizeTextChange(before: string, after: string): string {
 function summarizeFieldChange(path: string, label: string, before: string, after: string): string {
   if (/ability|rule|setup|end_of/.test(path)) return summarizeTextChange(before, after);
 
+  if (path === 'start_command' && before === 'None') return `Starts with ${after}.`;
+  if (path === 'exhaust' && before === 'None') return `Spend ${after} to ready this card.`;
+
   if (path.startsWith('tokens.')) {
     const beforeCount = Number(before);
     const afterCount = Number(after);
@@ -592,8 +598,10 @@ function summarizeFieldChange(path: string, label: string, before: string, after
   }
 
   if (path.startsWith('abilities.')) {
-    if (before === 'Yes' && after === 'No') return `Loses ${label} Keyword.`;
-    if (before === 'No' && after === 'Yes') return `Gains ${label} Keyword.`;
+    const absent = (value: string) => ['No', 'None', '0'].includes(value);
+    const keyword = (value: string) => Number(value) > 1 ? `${label} ${value}` : label;
+    if (absent(before) && !absent(after)) return `Gained the “${keyword(after)}” keyword.`;
+    if (!absent(before) && absent(after)) return `Lost the “${keyword(before)}” keyword.`;
   }
 
   if (path === 'modification') {
@@ -601,11 +609,21 @@ function summarizeFieldChange(path: string, label: string, before: string, after
     if (before === 'No' && after === 'Yes') return 'Gains Modification.';
   }
 
+  if (path === 'objective_tokens') {
+    return after === 'Yes' ? 'Added objective tokens.' : 'Removed objective tokens.';
+  }
+  if (path === 'victory_tokens_points' && Number(after) > 0) {
+    return before === '0' || before === 'None'
+      ? `Each victory token is worth ${after} points.`
+      : `Victory tokens are now worth ${after} points each (previously ${before}).`;
+  }
   if (path === 'victory_tokens') {
     if (before === 'No' && after === 'Yes') return 'Objective gains victory token scoring.';
     if (before === 'Yes' && after === 'No') return 'Objective loses victory token scoring.';
   }
 
+  if (before === 'None') return `Added ${label.toLowerCase()}: ${after}.`;
+  if (after === 'None') return `Removed ${label.toLowerCase()}: ${before}.`;
   return `${label} changed from ${before} to ${after}.`;
 }
 
@@ -657,14 +675,39 @@ function comparableText(text: string) {
   return normalizeRuleText(text).replace(/\*/g, '').replace(/["']/g, "'").trim();
 }
 
+// A command's icon and quantity describe one cost or starting supply.
+function groupCommandTokens(fields: Map<string, unknown>) {
+  for (const [prefix, countKey, iconKey] of [
+    ['start_command', 'start_amount', 'start_icon'],
+    ['exhaust', 'ready_amount', 'ready_token'],
+  ]) {
+    const count = Number(fields.get(`${prefix}.${countKey}`));
+    const icons = fields.get(`${prefix}.${iconKey}`);
+    if (!count && !icons) {
+      fields.delete(`${prefix}.${countKey}`);
+      continue;
+    }
+    if (!Array.isArray(icons) || icons.length !== 1 || typeof icons[0] !== 'string' || !(count > 0)) continue;
+    const names: Record<string, string> = { nav: 'navigate', any: 'command', cf: 'concentrate fire', eng: 'repair', squad: 'squadron' };
+    const name = names[icons[0]] ?? humanize(icons[0]).toLowerCase();
+    fields.set(prefix, `${count} ${name} token${count === 1 ? '' : 's'}`);
+    fields.delete(`${prefix}.${countKey}`);
+    fields.delete(`${prefix}.${iconKey}`);
+  }
+}
+
 function compareGameplay(beforeItem: JsonObject, afterItem: JsonObject): ChangelogFieldChange[] {
   const before = flattenGameplay(sanitizeGameplayValue(beforeItem) || {});
   const after = flattenGameplay(sanitizeGameplayValue(afterItem) || {});
+  groupCommandTokens(before);
+  groupCommandTokens(after);
   const paths = [...new Set([...before.keys(), ...after.keys()])].sort();
   const changes: ChangelogFieldChange[] = [];
 
   for (const path of paths) {
     if (path === 'points') continue;
+    if (path === 'objective_tokens_type' && !after.has(path) && !after.get('objective_tokens')) continue;
+    if (path === 'victory_tokens' && Number(after.get('victory_tokens_points')) > 0 && !before.get('victory_tokens')) continue;
     const beforeValue = before.get(path);
     const afterValue = after.get(path);
     if (JSON.stringify(beforeValue) === JSON.stringify(afterValue)) continue;
@@ -759,11 +802,12 @@ export function buildCommunityChangelog(payloads: ChangelogPayloads): CommunityC
     ...flattenSource('arc', payloads.arc),
     ...flattenSource('legacy', payloads.legacy),
   ];
-  const overall = buildGroup(community, core, historical);
+  // CE-01 changed these keyword definitions without changing the ability flags.
+  const keywordUpdates = new Map<string, string[]>();
   const releases: ChangelogRelease[] = [];
   const previous = new Map<string, RawEntity>();
   function appendRelease(info: { id: string; title: string; date?: string }, cards: RawEntity[]) {
-    const group = buildGroup(cards, core, [], previous);
+    const group = buildGroup(cards, core, [], previous, info.title === 'CE-01' ? keywordUpdates : undefined);
     for (const card of cards) previous.set(cardKey(card), card);
     if (group.summary.total) releases.unshift({ ...info, ...group });
   }
@@ -796,6 +840,13 @@ export function buildCommunityChangelog(payloads: ChangelogPayloads): CommunityC
     }
     register(current, card);
   }
+  for (const card of byLabel.get('CE-01') ?? []) {
+    if (card.entityType !== 'squadron') continue;
+    const abilities = asObject(card.item.abilities);
+    const updates = ['strategic', 'screen'].filter(key => abilities[key]);
+    if (updates.length) keywordUpdates.set(cardKey(card), updates);
+  }
+  const overall = buildGroup(community, core, historical, undefined, keywordUpdates);
   for (const title of [...byLabel.keys()].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
     appendRelease({ id: 'release-' + encodeURIComponent(title), title }, byLabel.get(title)!);
   }
@@ -807,6 +858,7 @@ function buildGroup(
   core: RawEntity[],
   historical: RawEntity[],
   previous?: Map<string, RawEntity>,
+  keywordUpdates?: Map<string, string[]>,
 ): ChangelogGroup {
   const entriesWithGrouping: Array<{
     entry: ChangelogEntry;
@@ -848,12 +900,17 @@ function buildGroup(
       points: afterPoints,
       pointChange,
       changes: baseline ? compareGameplay(baseline.item, entity.item) : [],
+      keywordUpdates: (keywordUpdates?.get(cardKey(entity)) ?? [])
+        .filter(key => asObject(entity.item.abilities)[key])
+        .map(key => previous
+          ? `Updated the “${keywordLabel(key)}” keyword.`
+          : `CE-01 updated the “${keywordLabel(key)}” keyword.`),
       additionDetails: isErrata ? [] : additionDetails(entity),
       rulingCount: rules.length,
       inheritedRulingCount: enriched.inherited,
       baselineFound: !isErrata || Boolean(baseline),
     };
-    if (baseline && !pointChange && !entry.changes.length) continue;
+    if (baseline && !pointChange && !entry.changes.length && !entry.keywordUpdates.length) continue;
     inheritedRulings += enriched.inherited;
     entriesWithGrouping.push({
       entry,

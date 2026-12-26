@@ -1,3 +1,4 @@
+import { compareWording } from '@/lib/wording';
 import Link from 'next/link';
 import { renderInline } from '@/components/rulings/RulingText';
 import {
@@ -49,6 +50,7 @@ const textContext = { linkIndex: new Map() };
 
 function ChangeEntry({ entry }: { entry: ChangelogEntry }) {
   const details = entry.changes.map((change) => change.summary);
+  details.push(...entry.keywordUpdates);
   if (entry.status === 'added') details.unshift(...entry.additionDetails);
   if (!entry.baselineFound) details.push('No earlier version is available for comparison.');
 
@@ -71,13 +73,26 @@ function ChangeEntry({ entry }: { entry: ChangelogEntry }) {
       {textChanges.length > 0 && (
         <details className={styles.compare}>
           <summary>Compare wording</summary>
-          {textChanges.map(change => (
-            <div key={change.path}>
-              <strong>{change.label}</strong>
-              <p><b>Before</b> {renderInline(change.before, textContext)}</p>
-              <p><b>After</b> {renderInline(change.after, textContext)}</p>
-            </div>
-          ))}
+          {textChanges.map(change => {
+            const { old, current } = compareWording(change.before, change.after);
+            return (
+              <div key={change.path}>
+                <strong>{change.label}</strong>
+                <p className={styles.before}>
+                  <b>Before</b>
+                  {old.map(({ text, changed }, i) => changed
+                    ? <del key={i}>{renderInline(text, textContext)}</del>
+                    : renderInline(text, textContext, String(i)))}
+                </p>
+                <p className={styles.after}>
+                  <b>After</b>
+                  {current.map(({ text, changed }, i) => changed
+                    ? <ins key={i}>{renderInline(text, textContext)}</ins>
+                    : renderInline(text, textContext, String(i)))}
+                </p>
+              </div>
+            );
+          })}
         </details>
       )}
     </article>
