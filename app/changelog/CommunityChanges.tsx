@@ -49,7 +49,12 @@ function PointText({ entry }: { entry: ChangelogEntry }) {
 const textContext = { linkIndex: new Map() };
 
 function ChangeEntry({ entry }: { entry: ChangelogEntry }) {
-  const details = entry.changes.map((change) => change.summary);
+  const details = entry.changes.map(change => {
+    if (entry.entityType !== 'objective') return change.summary;
+    const label = change.path === 'victory_tokens_points' ? 'Scoring' : change.label;
+    return change.longForm || change.path === 'victory_tokens_points'
+      ? `**${label}** · ${change.summary}` : change.summary;
+  });
   details.push(...entry.keywordUpdates);
   if (entry.status === 'added') details.unshift(...entry.additionDetails);
   if (!entry.baselineFound) details.push('No earlier version is available for comparison.');

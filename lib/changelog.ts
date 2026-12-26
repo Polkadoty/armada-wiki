@@ -696,9 +696,88 @@ function groupCommandTokens(fields: Map<string, unknown>) {
   }
 }
 
-function compareGameplay(beforeItem: JsonObject, afterItem: JsonObject): ChangelogFieldChange[] {
+// Summarize CE-01 gameplay changes while retaining the printed text for comparison.
+const CE01_OBJECTIVES: Record<string, Record<string, string>> = {
+  'advanced-gunnery': { setup: 'Neither player can choose a flotilla as their objective ship.' },
+  'intel-sweep': { setup: 'Neither player can choose a flotilla as their objective ship.' },
+  'most-wanted': { setup: 'The second player must choose a non-flotilla ship from each fleet.' },
+  'marked-for-destruction': {
+    setup: 'The second player places all obstacles, including both purrgils.',
+    special_rule: 'A close–medium range critical effect can move a purrgil at distance 1–2 of the defender instead of marking the defender. Purrgil damage to the first player’s ships is faceup.',
+  },
+  'opening-salvo': {
+    special_rule: 'Salvo attacks no longer trigger the bonus dice or spend the objective token.',
+    end_of_game: 'Instead of both players scoring half points, the second player gains 1 victory token per enemy ship still in play with at least 1 damage card.',
+  },
+  'targeting-beacons': {
+    setup: 'The second player places 2 objective tokens. Players previously alternated placing 4.',
+    special_rule: 'Against a defender at distance 1–2 of a beacon, either player can use a critical effect to cancel all attack dice, deal 1 faceup damage card and gain 1 victory token.',
+  },
+  'fire-lanes': {
+    setup: 'Place the 3 tokens beyond distance 5 of every setup edge and beyond distance 1 of each other. The first player can move each token up to distance 1 instead of 2.',
+  },
+  'jamming-barrier': {
+    setup: 'Each of the second player’s ships starts with 1 objective token.',
+    special_rule: 'The barrier now obstructs only the first player’s attacks instead of removing half the attack dice. When targeted, the second player can discard a token to remove 3 attack dice.',
+    end_of_round: 'Ships beyond distance 3 of the barrier tokens must discard an objective token.',
+    end_of_game: 'The second player scores 1 victory token per ship with an objective token.',
+  },
+  'dangerous-territory': {
+    special_rule: 'At distance 1–2 of an obstacle, the second player’s ships can increase 1 yaw value by 1 during Determine Course.',
+  },
+  'hyperspace-migration': {
+    setup: 'Place tokens at distance 5 of opposite short edges and beyond distance 5 of a player’s edge. Place obstacles afterward, beyond distance 5 of the tokens.',
+    special_rule: 'Purrgils enter centered on the line between the tokens. Ships exchange objective tokens for victory tokens at the end of the Status Phase.',
+    end_of_round: 'After a purrgil moves at least distance 1, ships at distance 1 of it without an objective token gain one.',
+  },
+  'navigational-hazards': {
+    end_of_round: 'The second player moves all obstacles except the station, ending within distance 1–2 of their old positions and beyond distance 1 of other obstacles.',
+  },
+};
+
+function objectiveChanges(entity: RawEntity, changes: ChangelogFieldChange[]) {
+  const id = baselineId(entity.id);
+  const notes = entity.source === 'community' && ['CE-01', 'Community', 'Community01'].includes(asString(entity.item.release))
+    ? CE01_OBJECTIVES[id] : undefined;
+  const order = ['setup', 'special_rule', 'end_of_round', 'end_of_game', 'victory_tokens_points'];
+  return changes.filter(({ path, before, after }) => {
+    if (path === 'obstacles' && before.split(', ').sort().join() === after.split(', ').sort().join()) return false;
+    if (notes && id === 'targeting-beacons' && changes.some(change => change.path === 'setup')) {
+      if (path === 'objective_tokens_count' && before === '4' && after === '2') return false;
+      if (path === 'objective_tokens_type' && after === 'None') return false;
+    }
+    return true;
+  }).map(change => {
+    const summary = notes?.[change.path];
+    return summary ? { ...change, summary } : change;
+  }).sort((a, b) => orderIndex(a.path, order) - orderIndex(b.path, order));
+}
+
+function compareGameplay(beforeItem: JsonObject, entity: RawEntity): ChangelogFieldChange[] {
+  const afterItem = entity.item;
   const before = flattenGameplay(sanitizeGameplayValue(beforeItem) || {});
   const after = flattenGameplay(sanitizeGameplayValue(afterItem) || {});
+  // Ignore wording-only corrections while preserving any other ability edits.
+  const ability = before.get('ability');
+  if (typeof ability === 'string') {
+    let text = ability;
+    if (entity.id === 'luminara-unduli-delta-7-aethersprite-squadron-errata-community') {
+      text = text.replace('attacking a non-unique friendly', 'attacking an non-unique, friendly');
+    }
+    if (entity.id === 'general-grievous-belbullab-22-starfighter-squadron-errata-community') {
+      text = text.replace('adds 1 damage to the total.', 'adds 1 damage to the damage total.');
+    }
+    if (entity.id === 'luke-skywalker-x-wing-squadron-errata-arc' && entity.item.release === 'ARC01') {
+      text = text.replace(/^While attacking a ship,/, 'When attacking a ship,');
+    }
+    // The modification flag already reports the removal of this printed line.
+    if (before.get('modification') === true && after.get('modification') === false) {
+      text = text.replace(/^[ \t]*[*_]*Modification\.?[*_]*\.?[ \t]*$/m, '');
+    }
+    if (comparableText(text) === comparableText(asString(after.get('ability')))) {
+      before.set('ability', after.get('ability'));
+    }
+  }
   groupCommandTokens(before);
   groupCommandTokens(after);
   const paths = [...new Set([...before.keys(), ...after.keys()])].sort();
@@ -726,7 +805,7 @@ function compareGameplay(beforeItem: JsonObject, afterItem: JsonObject): Changel
     });
   }
 
-  return changes;
+  return entity.entityType === 'objective' ? objectiveChanges(entity, changes) : changes;
 }
 
 function numericPoints(item: JsonObject): number | undefined {
@@ -795,6 +874,22 @@ const WAVE_ZERO_ORIGINALS: Record<string, JsonObject> = {
   },
 };
 
+const CE01_POINTS_ONLY = new Set([
+  'arquitens-class-assault-cruiser-community',
+  'arquitens-class-escort-cruiser-community',
+  'venator-star-destroyer-imperator-refit-community',
+  'munificent-class-command-frigate-community',
+  'pinnace-class-corsair-community',
+  'pinnace-class-corvette-community',
+]);
+
+const HIDDEN_CE01_ENTRIES = new Set([
+  'general-draven-commander-errata-community',
+  'luke-skywalker-x-wing-squadron-errata-community',
+  'nautilian-title-community',
+  'poggle-the-lesser-commander-community',
+]);
+
 export function buildCommunityChangelog(payloads: ChangelogPayloads): CommunityChangelog {
   const community = flattenSource('community', payloads.community);
   const core = flattenSource('core', payloads.core);
@@ -807,7 +902,10 @@ export function buildCommunityChangelog(payloads: ChangelogPayloads): CommunityC
   const releases: ChangelogRelease[] = [];
   const previous = new Map<string, RawEntity>();
   function appendRelease(info: { id: string; title: string; date?: string }, cards: RawEntity[]) {
-    const group = buildGroup(cards, core, [], previous, info.title === 'CE-01' ? keywordUpdates : undefined);
+    const isLaunch = info.title === 'CE-01';
+    const visible = isLaunch ? cards.filter(card => !HIDDEN_CE01_ENTRIES.has(card.id)) : cards;
+    const group = buildGroup(visible, core, [], previous, isLaunch ? keywordUpdates : undefined, info.title);
+    // Hidden wording corrections still serve as baselines for later releases.
     for (const card of cards) previous.set(cardKey(card), card);
     if (group.summary.total) releases.unshift({ ...info, ...group });
   }
@@ -859,6 +957,7 @@ function buildGroup(
   historical: RawEntity[],
   previous?: Map<string, RawEntity>,
   keywordUpdates?: Map<string, string[]>,
+  releaseTitle?: string,
 ): ChangelogGroup {
   const entriesWithGrouping: Array<{
     entry: ChangelogEntry;
@@ -899,7 +998,8 @@ function buildGroup(
       status: isErrata ? 'changed' : 'added',
       points: afterPoints,
       pointChange,
-      changes: baseline ? compareGameplay(baseline.item, entity.item) : [],
+      changes: baseline && !(releaseTitle === 'CE-01' && CE01_POINTS_ONLY.has(entity.id))
+        ? compareGameplay(baseline.item, entity) : [],
       keywordUpdates: (keywordUpdates?.get(cardKey(entity)) ?? [])
         .filter(key => asObject(entity.item.abilities)[key])
         .map(key => previous

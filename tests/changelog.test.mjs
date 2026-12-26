@@ -398,3 +398,102 @@ test('command token changes combine icon and amount into one line per effect', (
     'Spend 1 navigate token to ready this card.', 'Starts with 1 navigate token.',
   ]);
 });
+
+test('hidden CE-01 entries still provide baselines for later releases', () => {
+  const community = emptySource();
+  const core = emptySource();
+  core.upgrades['general-draven-commander'] = { name: 'General Draven', points: 22, ability: 'From his card.' };
+  community.upgrades['general-draven-commander-errata-community'] = {
+    name: 'General Draven', points: 26, ability: 'From this card.', release: 'CE-02', pointsHistory: { 'CE-01': 22 },
+  };
+  community.upgrades['other-community'] = { name: 'Other', release: 'CE-01' };
+  const log = buildCommunityChangelog({ community, core, arc: emptySource(), legacy: emptySource() });
+  const [winter, launch] = log.releases;
+  assert.equal(launch.summary.total, 1);
+  assert.deepEqual(allEntries(launch).map(entry => entry.name), ['Other']);
+  const [draven] = allEntries(winter);
+  assert.equal(draven.pointChange.before, 22);
+  assert.deepEqual(draven.changes, []);
+  assert.equal(log.summary.total, 2);
+});
+
+test('CE-01 shows only point changes for selected ships', () => {
+  const community = emptySource();
+  const legacy = emptySource();
+  const core = emptySource();
+  const ship = { name: 'Corsair', points: 40, release: 'Legacy Beta' };
+  legacy.ships.pinnace = { shields: { rear: 2 }, models: {
+    'pinnace-class-corsair-legacy': ship,
+    'pinnace-class-corvette-legacy': { ...ship, name: 'Corvette' },
+  } };
+  community.ships.pinnace = { shields: { rear: 1 }, models: {
+    'pinnace-class-corsair-community': { ...ship, release: 'CE-01' },
+    'pinnace-class-corvette-community': { ...ship, name: 'Corvette', release: 'CE-01', points: 39 },
+  } };
+  const log = buildCommunityChangelog({ community, legacy, core, arc: emptySource() });
+  const [launch] = log.releases;
+  assert.equal(launch.title, 'CE-01');
+  assert.equal(launch.summary.total, 1);
+  const [corvette] = allEntries(launch);
+  assert.equal(corvette.pointChange.after, 39);
+  assert.deepEqual(corvette.changes, []);
+});
+
+test('omits cosmetic ability edits while keeping points, Screen and one Modification loss', () => {
+  const core = emptySource();
+  const community = emptySource();
+  for (const [id, name, before, after, abilities] of [
+    ['luminara-unduli-delta-7-aethersprite-squadron', 'Luminara', 'attacking a non-unique friendly', 'attacking an non-unique, friendly', {}],
+    ['general-grievous-belbullab-22-starfighter-squadron', 'Grievous', 'adds 1 damage to the total.', 'adds 1 damage to the damage total.', { screen: true }],
+  ]) {
+    core.squadrons[id] = { name, ability: before, abilities, points: 23 };
+    community.squadrons[id + '-errata-community'] = { name, ability: after, abilities, points: 20, release: 'CE-01' };
+  }
+  for (const [id, line] of [['flag-bridge', 'Modification'], ['phylon', '_Modification_. '], ['dual-turbolaser-turrets', '*Modification.*']]) {
+    core.upgrades[id] = { name: id, ability: line + '\nEffect.', modification: true };
+    community.upgrades[id + '-errata-community'] = { name: id, ability: 'Effect.', modification: false, release: 'CE-01' };
+  }
+  const log = buildCommunityChangelog({ core, community, legacy: emptySource(), arc: emptySource() });
+  for (const group of [log, log.releases[0]]) {
+    const entries = allEntries(group);
+    assert.equal(group.summary.pointChanges, 2);
+    assert.match(entries.find(e => e.name === 'Grievous').keywordUpdates[0], /Screen/);
+    assert.deepEqual(entries.flatMap(e => e.changes.map(c => c.summary)), Array(3).fill('Loses Modification.'));
+  }
+});
+
+test('ARC01 Luke retains the keyword changes without the timing word edit', () => {
+  const core = emptySource();
+  const arc = emptySource();
+  const id = 'luke-skywalker-x-wing-squadron';
+  core.squadrons[id] = { name: 'Luke', ability: 'While attacking a ship, ignore shields.', abilities: { escort: true } };
+  arc.squadrons[id + '-errata-arc'] = {
+    name: 'Luke', ability: 'When attacking a ship, ignore shields.', abilities: { rogue: true }, release: 'ARC01',
+  };
+  const log = buildCommunityChangelog({ core, arc, community: emptySource(), legacy: emptySource() });
+  assert.deepEqual(allEntries(log.releases[0])[0].changes.map(c => c.path), ['abilities.escort', 'abilities.rogue']);
+});
+
+test('objective summaries follow play order and retain original wording for comparison', () => {
+  const core = emptySource();
+  const community = emptySource();
+  const original = {
+    name: 'Targeting Beacons', setup: 'Alternate placing 4 tokens.', obstacles: ['dust', 'debris'],
+    objective_tokens: true, objective_tokens_count: 4, objective_tokens_type: 'objective', victory_tokens_points: 0,
+  };
+  core.objectives['targeting-beacons'] = original;
+  community.objectives['targeting-beacons-errata-community'] = {
+    ...original, release: 'CE-01', setup: 'The second player places 2 objective tokens in the setup area.',
+    obstacles: ['debris', 'dust'], objective_tokens_count: 2, objective_tokens_type: undefined,
+    special_rule: 'Cancel all attack dice to deal 1 faceup damage card.', victory_tokens_points: 15,
+  };
+  const log = buildCommunityChangelog({ core, community, arc: emptySource(), legacy: emptySource() });
+  for (const group of [log, log.releases[0]]) {
+    const [entry] = allEntries(group);
+    assert.deepEqual(entry.changes.map(c => c.path), ['setup', 'special_rule', 'victory_tokens_points']);
+    assert.equal(entry.changes[0].before, original.setup);
+    assert.equal(entry.changes[0].after, community.objectives['targeting-beacons-errata-community'].setup);
+    assert.match(entry.changes[0].summary, /previously alternated/);
+    assert.match(entry.changes[2].summary, /15 points/);
+  }
+});
