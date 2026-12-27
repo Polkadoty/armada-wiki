@@ -28,7 +28,11 @@ export async function cardRulings(
   apiKey: string,
   fallback: { cardText?: string; rules?: unknown; rulings?: unknown },
 ): Promise<CardRulings> {
-  const { byKey, linkIndex } = await rulingsIndex().catch(() => ({ byKey: new Map<string, RulingCard>(), linkIndex: new Map() }));
+  const { byKey, linkIndex } = await rulingsIndex().catch((error) => {
+    // A missing amendment must never bring an obsolete ruling back into force.
+    if (process.env.RULINGS_FEED_URL) throw error;
+    return { byKey: new Map<string, RulingCard>(), linkIndex: new Map() };
+  });
   const entry = byKey.get(`${(source ?? 'Core').toLowerCase()}:${apiKey}`);
   if (entry) {
     return {

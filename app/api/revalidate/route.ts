@@ -27,15 +27,23 @@ const WATCHED_DATASETS = [...new Set([
   'rules-reference', 'corellian-conflict-campaign', 'rebellion-in-the-rim-campaign', 'tournament-regulations',
 ])];
 
-function authorized(request: Request): boolean {
-  const secrets = [process.env.REVALIDATE_SECRET, process.env.CRON_SECRET].filter(Boolean);
+function authorized(request: Request, rulings: boolean): boolean {
+  const secrets = (rulings
+    ? [process.env.RULINGS_REVALIDATE_SECRET]
+    : [process.env.REVALIDATE_SECRET, process.env.CRON_SECRET]).filter(Boolean);
   const header = request.headers.get('authorization') ?? '';
   return secrets.some((secret) => header === `Bearer ${secret}`);
 }
 
 async function handle(request: Request) {
-  if (!authorized(request)) {
+  const rulings = request.method === 'POST' && new URL(request.url).searchParams.get('scope') === 'rulings';
+  if (!authorized(request, rulings)) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+
+  if (rulings) {
+    revalidateTag('published-rulings', { expire: 0 });
+    return NextResponse.json({ revalidated: true });
   }
 
   let built, live;

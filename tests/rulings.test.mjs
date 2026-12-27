@@ -203,3 +203,36 @@ test('sameRuling ignores the card name and generic card words but not a changed 
   assert.ok(sameRuling('Defense tokens recovered by Walex Blissex are readied.', 'Defense tokens recovered by this upgrade card are readied.', 'Walex Blissex'));
   assert.ok(!sameRuling('Grav well tokens remain in play until the end of the game.', 'Grav well tokens may be placed anywhere in the play area.', 'G7-X Grav Well Projector'));
 });
+
+import { resolveRulings } from '../lib/rulings/amendments.ts';
+
+test('published amendments preserve identity, history, and variant boundaries', () => {
+  const rules = normalizeRules([{id:'abc', type:'timing', text:'Original'}]);
+  const base = {source:'core', category:'upgrades', key:'sample', rules};
+  const card = 'core:upgrades:sample';
+  const entry = {...rules[0], text:'Revised'};
+  const [resolved, other] = resolveRulings([base, {...base, source:'community'}], [
+    {card, revision:1, action:'supersede', target:'abc', reason:'New timing', id:'new', entry},
+    {card, revision:2, action:'correct', target:'new', entry:{text:'Corrected'}},
+    {card, revision:3, action:'add', id:'extra', entry},
+    {card, revision:4, action:'obsolete', target:'extra', reason:'Expired'},
+  ]);
+  assert.deepEqual(resolved.rules.map(r=>[r.id,r.text,r.defunct]), [
+    ['abc','Original',true],['new','Corrected',false],['extra','Revised',true],
+  ]);
+  assert.equal(resolved.rules[0].explanation,'New timing');
+  assert.equal(other.revision,0);
+  assert.equal(other.rules[0].defunct,false);
+  assert.equal(rules[0].defunct,false);
+});
+
+test('legacy rule IDs survive reordering and missing targets fail closed', () => {
+  const rules = normalizeRules(['Paragraph one','Paragraph two']);
+  const base = {source:'core', category:'upgrades', key:'sample', rules};
+  const id = resolveRulings([base],[])[0].rules[0].id;
+  const change = {card:'core:upgrades:sample',revision:1,action:'obsolete',target:id,reason:'New FAQ'};
+  const [result] = resolveRulings([{...base,rules:[...rules].reverse()}],[change]);
+  assert.equal(result.rules[1].defunct,true);
+  assert.throws(()=>resolveRulings([{...base,rules:[]}],[change]),/Unresolved/);
+  assert.throws(()=>resolveRulings([base],[{...change,revision:2}]),/Incomplete/);
+});

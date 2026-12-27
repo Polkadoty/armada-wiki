@@ -235,8 +235,9 @@ export function CardTextAndRulings({ rulings, italic }: { rulings: CardRulings; 
                 <div className="rulebook-prose">
                   {sections.timing.map((entry, index) => (
                     <p key={index} className={cn(extra(index) && 'ruling-extra')}>
-                      {renderInline(entry.text, ctx, `t${index}`)}
+                      <span className={cn(entry.defunct && 'line-through opacity-55')}>{renderInline(entry.text, ctx, `t${index}`)}</span>
                       <Refs footnote={entry.footnote} note={entry.note} />
+                      {entry.defunct && entry.explanation && <span className="block text-sm italic">{entry.explanation}</span>}
                     </p>
                   ))}
                 </div>

@@ -106,6 +106,7 @@ const FACTION_TAG_MAP: Record<string, string> = {
 };
 
 export interface RuleEntry {
+  id?: string;
   section: RuleSectionKey;
   text: string;
   source: string;
@@ -225,6 +226,7 @@ function collectRuleEntries(input: unknown, headingHint = 'clarifications'): Rul
   const text = stringValue(obj.text || obj.body || obj.value || obj.clarification || obj.ruling);
   if (text) {
     collected.push({
+      ...(stringValue(obj.id) ? { id: stringValue(obj.id) } : {}),
       section: resolveSectionKey(obj.type || obj.section || obj.heading || headingHint),
       text,
       source: stringValue(obj.source),

@@ -1,3 +1,4 @@
+import { resolveRulings } from './amendments';
 import { cache } from 'react';
 import { fetchCatalogDataset } from '@/lib/cardApi';
 import displayNameOverrides from '@/scripts/karm/display-name-overrides.json';
@@ -34,7 +35,7 @@ export const RULINGS_DATASETS = {
 } as const;
 
 export interface RulingsData {
-  cards: RulingCard[];
+  cards: (RulingCard & { revision: number })[];
   linkIndex: ReturnType<typeof buildCardLinkIndex>;
   warnings: string[];
 }
@@ -43,7 +44,7 @@ export interface RulingsData {
  * Every rulings page reads the whole card set (cross-links reach any page), so it is
  * fetched once per render pass and shared via React's request cache.
  */
-export const getRulingsData = cache(async (): Promise<RulingsData> => {
+export const getRulingsData = cache(async (live = false): Promise<RulingsData> => {
   const keys = Object.keys(RULINGS_DATASETS) as Array<keyof typeof RULINGS_DATASETS>;
   const responses = await Promise.all(keys.map((key) => fetchCatalogDataset(RULINGS_DATASETS[key])));
   const payload = Object.fromEntries(keys.map((key, index) => [key, responses[index].data])) as Record<
@@ -68,6 +69,11 @@ export const getRulingsData = cache(async (): Promise<RulingsData> => {
     nexus: { upgrades: payload.nexusUpgrades, squadrons: payload.nexusSquadrons },
     displayNameOverrides,
   });
+  // Before the first catalog rollout, structured rules would otherwise receive
+  // temporary paragraph IDs. Those references would break on the next deploy.
+  if (live && !built.some(card => card.rules.some(rule => rule.id))) {
+    throw new Error('Deploy the card catalog with stable ruling IDs before editing.');
+  }
   const { cards } = addRulebookClarifications(built, rulebookClarifications(payload.rulesReference), {
     source: 'Rules Reference',
     date: typeof payload.rulesReference.effective === 'string' ? payload.rulesReference.effective : '',
@@ -80,7 +86,19 @@ export const getRulingsData = cache(async (): Promise<RulingsData> => {
     throw new Error(`Rulings: the card API returned no cards (${warnings.join('; ') || 'no detail'})`);
   }
 
-  return { cards, linkIndex: buildCardLinkIndex(cards, rulingsPageHref, linkAliases), warnings };
+  const url = process.env.RULINGS_FEED_URL;
+  let changes: Parameters<typeof resolveRulings>[1] = [];
+  if (url) {
+    if (warnings.length) throw new Error('Incomplete ruling catalog: ' + warnings.join('; '));
+    const response = await fetch(url, live ? { cache: 'no-store' } : {
+      next: { revalidate: 300, tags: ['published-rulings'] },
+    });
+    if (!response.ok) throw new Error('Rulings feed unavailable');
+    const feed = await response.json();
+    if (feed.schema !== 1 || !Array.isArray(feed.changes)) throw new Error('Invalid rulings feed');
+    changes = feed.changes;
+  }
+  return { cards: resolveRulings(cards, changes), linkIndex: buildCardLinkIndex(cards, rulingsPageHref, linkAliases), warnings };
 });
 
 interface ClarificationEntry {

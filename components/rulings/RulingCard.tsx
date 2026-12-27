@@ -131,8 +131,9 @@ export function RulingCard({ card, ctx }: { card: RulingCardData; ctx: RulingTex
               <div className="rulebook-prose">
                 {sections.timing.map((entry, index) => (
                   <p key={index}>
-                    {renderInline(entry.text, textCtx, `t${index}`)}
+                    <span className={cn(entry.defunct && 'line-through opacity-55')}>{renderInline(entry.text, textCtx, `t${index}`)}</span>
                     <Refs footnote={entry.footnote} note={entry.note} />
+                    {entry.defunct && entry.explanation && <span className="block text-sm italic">{entry.explanation}</span>}
                   </p>
                 ))}
               </div>

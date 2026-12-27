@@ -116,3 +116,38 @@ npm run build -- --webpack
 ## License
 
 Fan/community project.
+
+### Live rulings
+
+The wiki resolves approved amendments after Community inheritance and Rules Reference deduplication.
+A decision applies to one effective card identified by source, category and API key.
+An amendment against a Community printing leaves the original Core printing unchanged.
+The public feed contains editorial decisions only. The wiki's `GET /api/rulings` returns the
+resolved catalog with a per-card revision and section names. It bypasses the amendment cache
+for reviewers. The normal wiki and web print view share a five-minute cache, invalidated by
+an authenticated Community POST to `/api/revalidate?scope=rulings`.
+
+Roll out in this order.
+
+1. In the ISB API checkout, run `node scripts/build/rulingIds.mjs`. Use `--write` to assign
+   missing IDs to new structured rules before committing their source files. Preserve IDs
+   through corrections. Build and publish the eight catalog datasets using the usual API pipeline.
+2. On a fresh Community database, apply migration 023 once. Deploy Community with its existing
+   Supabase configuration, `RULINGS_WIKI_URL` set to the wiki origin without a trailing slash
+   (defaults to https://armada.wiki), and a dedicated server-only `RULINGS_REVALIDATE_SECRET`.
+   Check that Community GET `/api/rulings/published` returns schema 1 and an array of changes.
+3. Deploy the wiki with the same `RULINGS_REVALIDATE_SECRET` and `RULINGS_FEED_URL` set to the
+   full Community published endpoint URL. Leaving the feed unset runs the static baseline alone
+   and disables editorial reads. Do not disable it after publication, since this would hide decisions.
+4. Verify wiki GET `/api/rulings` and Community `/admin/moderation?tab=rulings`. Use an isolated
+   database and matched preview origins for test publications. Wiki moderators with a confirmed
+   email can propose edits. Wiki admins and super admins can also publish or reject them.
+   When proposals conflict, reject the stale proposal and resubmit against the current card.
+
+A correction preserves the ruling ID. Supersession retires the old ID and uses the proposal UUID
+for the replacement. Standalone additions use the proposal UUID too. Reasons are public.
+Legacy prose and Rules Reference paragraphs use content-derived IDs. Before changing those
+paragraphs or renaming/removing a card, check published references. A missing target or
+revision gap stops regeneration to prevent serving an incorrect decision. Restore the reference
+before retrying. The standalone KARM generator and clients reading only the static API will
+continue to see the baseline until they adopt the feed or a later export pipeline.
