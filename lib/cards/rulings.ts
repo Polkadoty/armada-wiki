@@ -1,3 +1,4 @@
+import { cardId } from '@/lib/rulings/amendments';
 import { cache } from 'react';
 import { getRulingsData } from '@/lib/rulings/data';
 import { normalizeRules, type RuleEntry, type RulingCard } from '@/lib/rulings/build';
@@ -17,6 +18,7 @@ export interface CardRulings {
   rules: RuleEntry[];
   /** Link to the card's entry in the rulings pages, when it has one. */
   rulingsHref?: string;
+  editorId?: string;
   /** Key of the rulings entry, so card text never links to its own card. */
   selfKey?: string;
   linkIndex: Awaited<ReturnType<typeof getRulingsData>>['linkIndex'];
@@ -40,6 +42,7 @@ export async function cardRulings(
       rules: entry.rules,
       rulingsHref: `${rulingsPageHref(entry)}#${entry.anchorId}`,
       selfKey: entry.key,
+      editorId: cardId(entry),
       linkIndex,
     };
   }

@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- card art comes from several remote hosts */
-import { Link2 } from 'lucide-react';
+import { cardId } from '@/lib/rulings/amendments';
+import { Link2, Pencil } from 'lucide-react';
 import { buildCardSections, type RulingCard as RulingCardData } from '@/lib/rulings/build';
 import { iconGlyph } from '@/lib/rulings/data';
 import { upgradeTypeIcons } from '@/lib/rulings/pages';
@@ -107,6 +108,7 @@ export function RulingCard({ card, ctx }: { card: RulingCardData; ctx: RulingTex
             >
               <Link2 className="size-4" aria-hidden />
             </a>
+            <a href={`https://www.armada.community/admin/rulings?card=${encodeURIComponent(cardId(card))}`} className="ruling-copy-link print:hidden" title="Edit rulings" aria-label={`Edit rulings for ${card.name}`}><Pencil className="size-4" /></a>
           </h3>
 
           {card.category.endsWith('ace-squadrons') && card.keywords.length > 0 && (

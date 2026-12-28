@@ -260,6 +260,7 @@ export function CardTextAndRulings({ rulings, italic }: { rulings: CardRulings; 
           </MoreRulings>
         </Section>
       )}
+      {rulings.editorId && <a className="mr-5 text-sm text-rulebook-muted hover:underline print:hidden" href={`https://www.armada.community/admin/rulings?card=${encodeURIComponent(rulings.editorId)}`}>Edit rulings</a>}
       {rulings.rulingsHref && (
         <Link href={rulings.rulingsHref} className="inline-flex items-center gap-2 text-sm text-rulebook-accent hover:underline">
           <ScrollText className="size-4" aria-hidden />
