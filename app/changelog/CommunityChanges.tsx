@@ -2,6 +2,7 @@ import { compareWording } from '@/lib/wording';
 import Link from 'next/link';
 import { renderInline } from '@/components/rulings/RulingText';
 import {
+  CE01_KEYWORDS,
   fetchCommunityChangelog,
   type ChangelogEntry,
   type ChangelogSection,
@@ -47,6 +48,28 @@ function PointText({ entry }: { entry: ChangelogEntry }) {
 }
 
 const textContext = { linkIndex: new Map(), mixedCaseSquadronKeywords: true };
+const keywordSection = { id: 'keyword-updates', title: 'Keyword updates' };
+
+function KeywordUpdates({ versioned }: { versioned: boolean }) {
+  const Heading = versioned ? 'h3' : 'h2';
+  const Keyword = versioned ? 'h4' : 'h3';
+  return (
+    <section id={keywordSection.id} tabIndex={-1} className={`${styles.section} ${styles.keywords}`}>
+      <Heading className={styles.sectionHeader}>
+        {!versioned && 'CE-01 '}{keywordSection.title}
+      </Heading>
+      {Object.entries(CE01_KEYWORDS).map(([key, text]) => (
+        <div key={key}>
+          <Keyword>
+            <span aria-hidden="true">{renderInline(`:${key}:`, textContext)}</span>{' '}
+            {renderInline(key, textContext)}
+          </Keyword>
+          <p>{renderInline(text, textContext)}</p>
+        </div>
+      ))}
+    </section>
+  );
+}
 
 function ChangeEntry({ entry }: { entry: ChangelogEntry }) {
   const details = entry.changes.map(change => {
@@ -55,7 +78,6 @@ function ChangeEntry({ entry }: { entry: ChangelogEntry }) {
     return change.longForm || change.path === 'victory_tokens_points'
       ? `**${label}** · ${change.summary}` : change.summary;
   });
-  details.push(...entry.keywordUpdates);
   const additions = [...entry.additionDetails];
   const keywords = entry.squadron && additions[0]?.startsWith('Keywords: ')
     ? additions.shift()?.slice('Keywords: '.length) : undefined;
@@ -73,7 +95,7 @@ function ChangeEntry({ entry }: { entry: ChangelogEntry }) {
         <span className={styles.leader} aria-hidden="true" />
         <PointText entry={entry} />
       </div>
-      {(entry.squadron || details.length > 0) && (
+      {(entry.squadron || details.length > 0 || entry.keywordUpdates.length > 0) && (
         <ul className={styles.details}>
           {entry.squadron && (
             <li className={styles.squadron}>
@@ -94,6 +116,11 @@ function ChangeEntry({ entry }: { entry: ChangelogEntry }) {
             </li>
           )}
           {details.map((detail, index) => <li key={`${entry.id}-${index}`}>{renderInline(detail, textContext)}</li>)}
+          {entry.keywordUpdates.map(update => (
+            <li key={update}>
+              <a className={styles.keywordLink} href={'#' + keywordSection.id}>{renderInline(update, textContext)}</a>
+            </li>
+          ))}
         </ul>
       )}
       {textChanges.length > 0 && (
@@ -172,7 +199,7 @@ export async function CommunityChanges({ versioned }: { versioned: boolean }) {
           {hasData && (
             <JumpTo
               label={versioned ? 'Jump to release' : 'Jump to section'}
-              targets={(versioned ? releases : sections).map(({ id, title }) => ({ id, title }))}
+              targets={(versioned ? releases : [keywordSection, ...sections]).map(({ id, title }) => ({ id, title }))}
             />
           )}
         </nav>
@@ -191,6 +218,7 @@ export async function CommunityChanges({ versioned }: { versioned: boolean }) {
             )}
             <Counts summary={group.summary} />
             <div className={styles.pageColumns}>
+              {(group.title === 'CE-01' || !versioned) && <KeywordUpdates versioned={versioned} />}
               {group.sections.map(section => (
                 <ChangeSection key={section.id} section={section} versioned={versioned} />
               ))}

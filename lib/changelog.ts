@@ -900,6 +900,12 @@ const HIDDEN_CE01_ENTRIES = new Set([
   'poggle-the-lesser-commander-community',
 ]);
 
+// CE-01 printed reminder text from the-isb-api/templates/cards/keywords.json (communityText).
+export const CE01_KEYWORDS = {
+  screen: 'While you are defending, for each other friendly squadron at distance 1 of you that lacks SCREEN, up to 2, you gain DODGE 1.',
+  strategic: 'During your activation, instead of attacking, you may choose 1 objective token at distance 1 of you, and move that token so that it is at distance 1 of you.',
+};
+
 export function buildCommunityChangelog(payloads: ChangelogPayloads): CommunityChangelog {
   const community = flattenSource('community', payloads.community);
   const core = flattenSource('core', payloads.core);
@@ -951,7 +957,7 @@ export function buildCommunityChangelog(payloads: ChangelogPayloads): CommunityC
   for (const card of byLabel.get('CE-01') ?? []) {
     if (card.entityType !== 'squadron') continue;
     const abilities = asObject(card.item.abilities);
-    const updates = ['strategic', 'screen'].filter(key => abilities[key]);
+    const updates = Object.keys(CE01_KEYWORDS).filter(key => abilities[key]);
     if (updates.length) keywordUpdates.set(cardKey(card), updates);
   }
   const overall = buildGroup(community, core, historical, undefined, keywordUpdates);
